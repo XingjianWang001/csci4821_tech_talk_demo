@@ -38,7 +38,8 @@ html(lang="en")
                                 span.admin-badge
                                     +paw()
                                     | Admin
-                        a.nav-link(href="/post/new" aria-current=current('/post/new')) New#[span.nav-compact-hide  Question Box]
+                        //- "New Box" on a phone keeps the product noun.
+                        a.nav-link(href="/post/new" aria-current=current('/post/new')) New #[span.nav-compact-hide Question ]Box
                         //- A POST, so a prefetch can't log anyone out.
                         form.nav-logout(action="/logout" method="post")
                             button.nav-link(type="submit") Log Out

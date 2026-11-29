@@ -32,7 +32,9 @@ const AUTH_PATHS = [ '/login', '/register', '/logout' ];
 
 // Turn a returnTo value or a Referer header into a path on this site, or
 // null. Anything that resolves to another origin (//evil.com, /\evil.com,
-// https://evil.com) is rejected so it can't become an open redirect.
+// https://evil.com) is rejected so it can't become an open redirect. A
+// #fragment is kept, so the lead's invite can return a guest to the thread's
+// comments.
 function localPath(value, req) {
     if (typeof value !== 'string' || value === '') return null;
     const origin = `${req.protocol}://${req.get('host')}`;
@@ -45,7 +47,7 @@ function localPath(value, req) {
     if (url.origin !== origin || AUTH_PATHS.includes(url.pathname)) {
         return null;
     }
-    return url.pathname + url.search;
+    return url.pathname + url.search + url.hash;
 }
 
 // Login and register links carry the current page so the user comes back.
