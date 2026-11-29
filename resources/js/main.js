@@ -4,10 +4,17 @@
 document.addEventListener('DOMContentLoaded', () => {
     // sessionStorage can be missing or throw (private mode, blocked storage).
     // Drafts are a convenience, so every access fails quietly.
+    // Every draft belongs to the account that typed it: callers name a page
+    // key ("draft:/post/new") and the stored key adds the owner the server
+    // put on <body> ("draft:/post/new@7"). If one person's session ends and
+    // someone else logs in on the same tab, they never see the draft; the
+    // same person logging back in gets it back.
+    const draftOwner = document.body.dataset.draftOwner || 'guest';
+    const ownKey = (key) => `${key}@${draftOwner}`;
     const drafts = {
         get(key) {
             try {
-                return window.sessionStorage.getItem(key);
+                return window.sessionStorage.getItem(ownKey(key));
             } catch {
                 return null;
             }
@@ -15,9 +22,9 @@ document.addEventListener('DOMContentLoaded', () => {
         set(key, value) {
             try {
                 if (value) {
-                    window.sessionStorage.setItem(key, value);
+                    window.sessionStorage.setItem(ownKey(key), value);
                 } else {
-                    window.sessionStorage.removeItem(key);
+                    window.sessionStorage.removeItem(ownKey(key));
                 }
             } catch {
                 // ignore
@@ -25,25 +32,40 @@ document.addEventListener('DOMContentLoaded', () => {
         },
         remove(key) {
             try {
-                window.sessionStorage.removeItem(key);
+                window.sessionStorage.removeItem(ownKey(key));
+            } catch {
+                // ignore
+            }
+        },
+        // Every saved draft on every page, whoever owns it (all keys start
+        // with "draft:").
+        removeAll() {
+            try {
+                Object.keys(window.sessionStorage)
+                    .filter(key => key.startsWith('draft:'))
+                    .forEach(key => window.sessionStorage.removeItem(key));
             } catch {
                 // ignore
             }
         }
     };
 
+    // After an explicit logout the server asks for every draft to go, so
+    // the next person at this computer never sees them. An expired session
+    // doesn't ask, so its drafts stay for the "your draft will be there"
+    // recovery. This runs before any form restores a draft.
+    if (document.body.dataset.clearAllDrafts === 'true') drafts.removeAll();
+
     // Required text fields reject empty and spaces-only input before
     // anything is sent (the server checks the same rule). The message is the
-    // same styled inline error the server renders, not the browser bubble.
-    const REQUIRED = 'input[required][type="text"], textarea[required]';
+    // same styled inline error the server renders, not the browser bubble,
+    // and the wording comes from field-messages.js, which the server uses too.
+    const REQUIRED = 'input[required][type="text"], ' +
+                     'input[required][type="password"], textarea[required]';
 
-    function blankMessage(field) {
-        if (field.value === '') return 'Write something here first.';
-        if (field.value.trim() === '') {
-            return "Spaces alone don't count. Write something here.";
-        }
-        return '';
-    }
+    const {fieldBlankMessage} = window.FieldMessages;
+    const {authorName, excerpt, actionTarget, textId, commentWord} =
+        window.ThreadText;
 
     function setFieldError(field, message) {
         const id = `${field.id}-error`;
@@ -68,31 +90,54 @@ document.addEventListener('DOMContentLoaded', () => {
         if (group) group.classList.add('has-error');
     }
 
-    document.addEventListener('input', (e) => {
-        const field = e.target;
+    // What typing does to a required field: spaces-only becomes invalid for
+    // the next submit (empty is already caught by `required`), and an error
+    // that's showing clears or updates; it never adds one early.
+    function checkAsTyped(field) {
         if (!field.matches(REQUIRED)) return;
-        const message = blankMessage(field);
+        const message = fieldBlankMessage(field);
         field.setCustomValidity(message && field.value !== '' ? message : '');
-        // Typing clears an error that's showing; it never adds one early.
         if (!message || field.getAttribute('aria-invalid') === 'true') {
             setFieldError(field, message);
         }
-    });
+    }
+
+    document.addEventListener('input', (e) => checkAsTyped(e.target));
+
+    // Draft restores go through here, not a bare `.value =`, so a restored
+    // field validates exactly as if the person had typed it.
+    function restoreValue(field, value) {
+        field.value = value;
+        checkAsTyped(field);
+    }
 
     // On submit, show the inline error instead of the bubble, and put the
-    // cursor in the first field that needs attention.
+    // cursor in the first field that needs attention. The browser fires one
+    // `invalid` per field, in form order, and runs microtasks between them,
+    // so the flag is reset on the next task: only after the whole form has
+    // been checked. Otherwise every field takes focus and the last one wins.
     let focusedInvalid = false;
     document.addEventListener('invalid', (e) => {
         const field = e.target;
         if (!field.matches(REQUIRED) || !field.id) return;
         e.preventDefault();
-        setFieldError(field, blankMessage(field) || field.validationMessage);
+        setFieldError(field, fieldBlankMessage(field) || field.validationMessage);
         if (!focusedInvalid) {
             focusedInvalid = true;
             field.focus();
-            queueMicrotask(() => { focusedInvalid = false; });
+            window.setTimeout(() => { focusedInvalid = false; }, 0);
         }
     }, true);
+
+    // A form the server sent back with field errors marks the first problem
+    // field `autofocus`, but browsers skip autofocus when the window wasn't
+    // focused as the page loaded. Focus it here too, unless something else
+    // already took focus.
+    const firstServerError = document.querySelector('form [aria-invalid="true"]');
+    if (firstServerError &&
+        (document.activeElement === document.body || !document.activeElement)) {
+        firstServerError.focus();
+    }
 
     // The server names a draft to drop after it saved that form for real.
     if (document.body.dataset.clearDraft) {
@@ -222,9 +267,12 @@ document.addEventListener('DOMContentLoaded', () => {
             };
         }
         if (!response.ok || !data) {
+            // `field` names the input a field error belongs to; other errors
+            // (a missing question box, a permission) have none.
             return {
                 ok : false,
-                error : (data && data.error) || failMessage
+                error : (data && data.error) || failMessage,
+                field : data && data.field
             };
         }
         return {ok : true, data};
@@ -261,7 +309,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (saved) {
                 fields.forEach(field => {
                     if (typeof saved[field.name] === 'string') {
-                        field.value = saved[field.name];
+                        restoreValue(field, saved[field.name]);
                     }
                 });
             }
@@ -310,6 +358,17 @@ document.addEventListener('DOMContentLoaded', () => {
         showStatus(statusEl, message, type, sessionEnded, options);
     }
 
+    // A failed comment or reply: a field error goes under the textarea like
+    // every other field error; anything else goes in the form's status line.
+    function reportFailure(result, textarea, statusEl) {
+        if (result.field) {
+            setFieldError(textarea, result.error);
+            textarea.focus();
+        } else {
+            report(statusEl, result.error, 'error', result.sessionEnded);
+        }
+    }
+
     // Clears every status in the thread except `keep`. A deleted comment's
     // placeholder goes as soon as its status is cleared.
     function clearStatuses(keep) {
@@ -337,8 +396,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const next = Math.max(0, (parseInt(countEl.textContent, 10) || 0) + delta);
         countEl.textContent = String(next);
         if (countLabelEl) {
-            countLabelEl.textContent =
-                next === 0 ? 'Comments' : next === 1 ? 'comment' : 'comments';
+            countLabelEl.textContent = next === 0 ? 'Comments' : commentWord(next);
         }
         if (heading) heading.classList.toggle('is-empty', next === 0);
     }
@@ -354,10 +412,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // the admin's anonymous-author reveal under it. Returns a node list.
     function authorHeader(kind, item) {
         const header = el('div', `author-line ${kind}-header`);
-        header.append(
-            el('strong', 'author-name',
-               item.is_anonymous ? 'Anonymous' : item.username),
-            timeEl(`${kind}-date`, item));
+        header.append(el('strong', 'author-name', authorName(item)),
+                      timeEl(`${kind}-date`, item));
         if (item.is_anonymous && viewerIsAdmin) {
             const text = el('span', '', 'Posted anonymously by ');
             text.append(el('strong', '', item.username),
@@ -372,9 +428,18 @@ document.addEventListener('DOMContentLoaded', () => {
         return [ header ];
     }
 
-    // Names used in accessible labels so each Reply/Delete is distinct.
-    function authorName(item) {
-        return item.is_anonymous ? 'Anonymous' : item.username;
+    // Reply and Delete are named by the item's id, author and visible time
+    // and described by its text (thread-text.js, which the server templates
+    // use too), so every action name in the thread is unique.
+    function nameAction(btn, verb, kind, item) {
+        btn.setAttribute('aria-label', `${verb} ${actionTarget(kind, item)}`);
+        btn.setAttribute('aria-describedby', textId(kind, item));
+    }
+
+    function itemText(kind, item) {
+        const text = el('div', `${kind}-content`, item.content);
+        text.id = textId(kind, item);
+        return text;
     }
 
     function buildReply(reply) {
@@ -383,12 +448,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const deleteBtn = el('button', 'btn btn-small btn-delete-reply', 'Delete');
         deleteBtn.type = 'button';
         deleteBtn.dataset.replyId = reply.id;
-        deleteBtn.setAttribute('aria-label',
-                               `Delete reply by ${authorName(reply)}`);
+        nameAction(deleteBtn, 'Delete', 'reply', reply);
         const actions = el('div', 'reply-actions');
         actions.append(deleteBtn);
         replyEl.append(...authorHeader('reply', reply),
-                       el('div', 'reply-content', reply.content), actions);
+                       itemText('reply', reply), actions);
         return replyEl;
     }
 
@@ -402,14 +466,12 @@ document.addEventListener('DOMContentLoaded', () => {
             el('button', 'btn btn-small btn-delete-comment', 'Delete');
         deleteBtn.type = 'button';
         deleteBtn.dataset.commentId = comment.id;
-        deleteBtn.setAttribute('aria-label',
-                               `Delete comment by ${authorName(comment)}`);
+        nameAction(deleteBtn, 'Delete', 'comment', comment);
         // The author of a comment can always reply to it.
         const replyBtn = el('button', 'btn btn-small btn-reply', 'Reply');
         replyBtn.type = 'button';
         replyBtn.dataset.commentId = comment.id;
-        replyBtn.setAttribute('aria-label',
-                              `Reply to comment by ${authorName(comment)}`);
+        nameAction(replyBtn, 'Reply to', 'comment', comment);
         replyBtn.setAttribute('aria-expanded', 'false');
         replyBtn.setAttribute('aria-controls', `reply-form-${comment.id}`);
         actions.append(replyBtn, deleteBtn);
@@ -454,7 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
         commentStatusEl.setAttribute('role', 'status');
 
         commentEl.append(...authorHeader('comment', comment),
-                         el('div', 'comment-content', comment.content), actions,
+                         itemText('comment', comment), actions,
                          container, commentStatusEl);
         return commentEl;
     }
@@ -537,12 +599,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const commentForm = document.getElementById('comment-form');
     if (commentForm) {
         const saved = drafts.get(commentDraftKey);
-        if (saved) commentForm.querySelector('#comment-content').value = saved;
+        if (saved) restoreValue(commentForm.querySelector('#comment-content'), saved);
     }
     section.querySelectorAll('.reply-form').forEach(form => {
         const saved = drafts.get(replyDraftKey(form.dataset.commentId));
         if (saved) {
-            form.querySelector('.reply-input').value = saved;
+            restoreValue(form.querySelector('.reply-input'), saved);
             openReplyForm(form.closest('.comment'), false);
         }
     });
@@ -572,7 +634,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }, "Couldn't add your comment. Refresh the page and try again.");
         setBusy(form, false);
         if (!result.ok) {
-            report(status, result.error, 'error', result.sessionEnded);
+            reportFailure(result, textarea, status);
             return;
         }
         const noComments = commentsList.querySelector('.no-comments');
@@ -616,7 +678,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }, "Couldn't add your reply. Refresh the page and try again.");
         setBusy(form, false);
         if (!result.ok) {
-            report(status, result.error, 'error', result.sessionEnded);
+            reportFailure(result, textarea, status);
             return;
         }
         const statusEl = commentStatus(commentEl);
@@ -635,15 +697,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     async function deleteItem(btn, kind) {
         const isComment = kind === 'comment';
+        const itemEl = btn.closest(isComment ? '.comment' : '.reply');
+        // The start of the item (60-character budget) for the dialog. It
+        // reaches the dialog through textContent, so typed HTML shows as text.
+        const quote = `“${excerpt(
+            itemEl.querySelector(isComment ? '.comment-content' : '.reply-content')
+                .textContent, 60)}”`;
         // Mention replies only when the comment actually has some.
-        const replyCount = isComment
-            ? btn.closest('.comment').querySelectorAll('.reply').length
-            : 0;
+        const replyCount = isComment ? itemEl.querySelectorAll('.reply').length : 0;
         const confirmed = await confirmAction(
             isComment ? 'Delete this comment?' : 'Delete this reply?',
             replyCount === 0
-                ? "This can't be undone."
-                : `Its ${replyCount === 1 ? 'reply' : `${replyCount} replies`} will be deleted too. This can't be undone.`);
+                ? `${quote} will be deleted. This can't be undone.`
+                : `${quote} and its ${replyCount === 1 ? 'reply' : `${replyCount} replies`} will be deleted. This can't be undone.`);
         if (!confirmed) return;
         const id = isComment ? btn.dataset.commentId : btn.dataset.replyId;
         const commentEl = btn.closest('.comment');

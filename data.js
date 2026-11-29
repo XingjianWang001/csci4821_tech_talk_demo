@@ -48,14 +48,39 @@ function run(sql, params) {
     return Number(result.lastInsertRowid);
 }
 
+const SQLITE_CONSTRAINT_UNIQUE = 2067;
+
 // users
+// The new account's id, or null when the username is already taken.
 async function addUser(username, hashedPassword) {
-    return run('INSERT INTO tbl_accounts (username, password) VALUES (?, ?)',
-               [ username, hashedPassword ]);
+    try {
+        return run('INSERT INTO tbl_accounts (username, password) VALUES (?, ?)',
+                   [ username, hashedPassword ]);
+    } catch (err) {
+        if (err.errcode === SQLITE_CONSTRAINT_UNIQUE) return null;
+        throw err;
+    }
 }
 
 async function getUserByUsername(username) {
     return get('SELECT * FROM tbl_accounts WHERE username = ?', [ username ]);
+}
+
+// JavaScript's trim(), so SQL compares names exactly the way server.js
+// cleans them (SQLite's TRIM() only strips spaces).
+db.function('js_trim', {deterministic : true},
+            (value) => typeof value === 'string' ? value.trim() : value);
+
+// Every account a sign-in name could mean, compared trimmed. `typed` is the
+// name as typed (a string). New usernames are stored trimmed, but older rows
+// kept the spaces they were typed with, so " devon " must still answer to
+// "devon". If trimming makes two stored names collide, all of them come
+// back: the one stored exactly as typed first, then the oldest. Log in tries
+// each one's password; register only needs to know if any exist.
+async function getUsersBySignInName(typed) {
+    return all(`SELECT * FROM tbl_accounts WHERE js_trim(username) = js_trim(?)
+                ORDER BY username = ? DESC, id`,
+               [ typed, typed ]);
 }
 
 async function makeUserAdmin(userId) {
@@ -174,6 +199,7 @@ async function deleteReply(id) {
 module.exports = {
     addUser,
     getUserByUsername,
+    getUsersBySignInName,
     makeUserAdmin,
     addPost,
     getRecentPosts,
