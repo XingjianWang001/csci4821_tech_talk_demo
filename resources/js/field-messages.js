@@ -14,17 +14,18 @@
     };
 
     // Fields with wording of their own, by field name, so each names what's
-    // missing. A field without a `spaces` message only has to be non-empty:
-    // spaces are real characters in a password. Every other field (content)
-    // gets the general wording.
+    // missing. A field with `allowSpaces` only has to be non-empty: spaces are
+    // real characters in a password. Every other field (content) gets the
+    // general wording.
     const BLANK_WORDING = {
         title : {empty : 'Give your question box a title.',
                  spaces :
                      "Spaces alone don't count. Give your question box a title."},
         username : {empty : 'Enter your username.',
                      spaces : "Spaces alone don't count. Enter your username."},
-        password : {empty : 'Enter your password.'},
-        password2 : {empty : 'Enter your password again to confirm it.'}
+        password : {empty : 'Enter your password.', allowSpaces : true},
+        password2 : {empty : 'Enter your password again to confirm it.',
+                     allowSpaces : true}
     };
     const GENERAL_WORDING = {empty : FIELD_MESSAGES.empty,
                              spaces : FIELD_MESSAGES.spaces};
@@ -34,7 +35,7 @@
     function blankMessage(value, name) {
         const wording = BLANK_WORDING[name] || GENERAL_WORDING;
         if (typeof value !== 'string' || value === '') return wording.empty;
-        if (wording.spaces && value.trim() === '') return wording.spaces;
+        if (!wording.allowSpaces && value.trim() === '') return wording.spaces;
         return '';
     }
 
