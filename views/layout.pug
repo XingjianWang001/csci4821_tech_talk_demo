@@ -24,7 +24,8 @@ html(lang="en")
                     //- With a hero below, its mark is the one Shiba above the fold.
                     unless hasHero
                         +shibaMark({size: 36})
-                    span.nav-brand-name Question Box Blog
+                    //- The no-break space keeps "Box Blog" together when the name stacks.
+                    span.nav-brand-name Question Box&nbsp;Blog
                 .nav-right
                     if user
                         span.nav-user

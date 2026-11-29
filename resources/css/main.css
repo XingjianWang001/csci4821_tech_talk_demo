@@ -416,7 +416,7 @@ button.nav-link {
    * name stacks on two lines in the mark's slot, so the username keeps
    * its room. */
   .navbar-inner--user .nav-brand-name:first-child {
-    max-width: 5em;
+    width: min-content;
   }
 
   .nav-compact-hide,
