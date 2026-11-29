@@ -232,10 +232,8 @@ function cleanUsername(value) {
 function readAuthForm(view, req, res) {
     const {title, fields} = AUTH_FORMS[view];
     const username = cleanUsername(req.body.username);
-    const errors = fieldErrors(Object.fromEntries(fields.map((name) => [
-        name,
-        blankMessage(req.body[name], name === 'username' ? 'username' : 'password')
-    ])));
+    const errors = fieldErrors(Object.fromEntries(
+        fields.map((name) => [ name, blankMessage(req.body[name], name) ])));
     const fail = () =>
         res.status(400).render(view, {title, username, errors});
     return {username, errors, fail};
