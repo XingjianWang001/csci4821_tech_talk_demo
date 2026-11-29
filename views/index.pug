@@ -40,7 +40,12 @@ block content
                             span.post-meta-items
                                 span.author by #{post.author_name}
                                 time.date(datetime=isoDate(post.created_at))= formatDate(post.created_at)
-                                if commentCount === 0
+                                if commentCount === 0 && isLead
+                                    //- An empty lead invites an answer instead of
+                                    //- looking quiet: its own link, to the thread.
+                                    span.comment-count
+                                        a.lead-invite(href=`/post/${post.id}#comments-heading`) Be the first to answer
+                                else if commentCount === 0
                                     span.comment-count No comments yet
                                 else
                                     //- On the lead the number is the thread heading's display numeral.
