@@ -653,7 +653,9 @@ button.nav-link {
 }
 
 .post-card:hover .post-title a,
-.post-title a:focus-visible {
+.post-title a:focus-visible,
+.post-card--lead .lead-invite:hover,
+.post-card--lead .lead-invite:focus-visible {
   color: var(--color-accent);
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -726,23 +728,15 @@ button.nav-link {
 }
 
 /* An uncommented lead invites the first answer instead of the muted
- * "No comments yet": the numeral's red-tan display face, one step below the
- * title. It is its own link (to the thread's comments), so it sits above the
- * title's ::after. */
+ * "No comments yet": the numeral's red-tan display face (see .count-numeral),
+ * one step below the title, underlined on hover and focus like the title. It
+ * is its own link (to the thread's comments), so it sits above the title's
+ * ::after. */
 .post-card--lead .lead-invite {
   position: relative;
-  font-family: var(--font-display);
-  font-weight: var(--weight-regular);
   font-size: var(--text-md);
   line-height: var(--leading-snug);
-  color: var(--color-accent);
   text-decoration: none;
-}
-
-.post-card--lead .lead-invite:hover,
-.post-card--lead .lead-invite:focus-visible {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
 }
 
 .post-card--lead .post-preview {
@@ -898,8 +892,10 @@ button.nav-link {
   gap: var(--space-2);
 }
 
-/* The display numeral: the thread heading's count, and the lead row's. */
-.count-numeral {
+/* The display numeral: the thread heading's count, and the lead row's. The
+ * lead's invite shares the face at its own size (.post-card--lead .lead-invite). */
+.count-numeral,
+.lead-invite {
   font-family: var(--font-display);
   font-weight: var(--weight-regular);
   font-size: var(--text-xl);
