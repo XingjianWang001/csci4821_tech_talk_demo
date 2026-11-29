@@ -234,8 +234,9 @@ function showAuthForm(view) {
     };
 }
 
-// Usernames are compared and stored trimmed, so " devon " and "devon" are the
-// same person and a name made only of spaces is empty.
+// Usernames are compared and stored trimmed, so typing " devon " means
+// "devon" and a name made only of spaces is empty. Older rows may still hold
+// the spaces; see getUsersBySignInName in data.js.
 function cleanUsername(value) {
     return typeof value === 'string' ? value.trim() : '';
 }
@@ -262,12 +263,21 @@ app.post('/register', async (req, res) => {
     if (!errors.password && !errors.password2 && password !== password2) {
         errors.password2 = FIELD_MESSAGES.passwordMismatch;
     }
-    if (!errors.username && await data.getUserByUsername(username)) {
+    // An older account stored as " devon " also takes "devon", so trimming
+    // never makes a new name collide with one that already signs in.
+    if (!errors.username &&
+        (await data.getUsersBySignInName(username)).length) {
         errors.username = FIELD_MESSAGES.usernameTaken;
     }
     if (Object.keys(errors).length) return fail();
     const hashedPassword = await bcrypt.hash(password, 10);
     const userId = await data.addUser(username, hashedPassword);
+    // Two registrations for one name can both pass the check above while
+    // the password hashes; the database lets only the first one in.
+    if (userId === null) {
+        errors.username = FIELD_MESSAGES.usernameTaken;
+        return fail();
+    }
     req.session.user = {id : userId, username, isAdmin : 0};
     req.session.message = `Account created. Welcome, ${username}!`;
     req.session.messageType = 'success';
@@ -281,10 +291,19 @@ app.post('/login', async (req, res) => {
     const {username, errors, fail} = readAuthForm('login', req, res);
     if (Object.keys(errors).length) return fail();
     // An unknown username and a wrong password get the same message, at the
-    // password field, so the form never says which part was wrong.
-    const user = await data.getUserByUsername(username);
-    const match = user && await bcrypt.compare(password, user.password);
-    if (!match) {
+    // password field, so the form never says which part was wrong. A name
+    // can mean more than one older account (" devon " and "devon"); each
+    // opens only with its own password, so nobody is locked out or let in
+    // to someone else's account.
+    let user = null;
+    for (const candidate of await data.getUsersBySignInName(
+             username, req.body.username)) {
+        if (await bcrypt.compare(password, candidate.password)) {
+            user = candidate;
+            break;
+        }
+    }
+    if (!user) {
         errors.password = FIELD_MESSAGES.wrongCredentials;
         return fail();
     }
