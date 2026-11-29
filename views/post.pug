@@ -68,15 +68,17 @@ block content
                 each comment in comments
                     .comment(data-comment-id=comment.id data-post-id=post.id data-comment-author-id=comment.user_id)
                         +authorLine(comment, 'comment')
-                        .comment-content= comment.content
-                        //- Author, visible time and an excerpt, so every comment
-                        //- gets distinct accessible names (thread-text.js).
-                        - var commentTarget = actionTarget('comment', comment, formatDate(comment.created_at))
+                        - var commentTextId = textId('comment', comment)
+                        .comment-content(id=commentTextId)= comment.content
+                        //- Id, author and visible time, so every comment gets
+                        //- unique accessible names; the text describes each
+                        //- action (thread-text.js).
+                        - var commentTarget = actionTarget('comment', comment)
                         .comment-actions
                             if canReply(comment)
-                                button.btn.btn-small.btn-reply(type="button" data-comment-id=comment.id aria-expanded="false" aria-controls=`reply-form-${comment.id}` aria-label=`Reply to ${commentTarget}`) Reply
+                                button.btn.btn-small.btn-reply(type="button" data-comment-id=comment.id aria-expanded="false" aria-controls=`reply-form-${comment.id}` aria-label=`Reply to ${commentTarget}` aria-describedby=commentTextId) Reply
                             if user && (user.id === comment.user_id || user.isAdmin)
-                                button.btn.btn-small.btn-delete-comment(type="button" data-comment-id=comment.id aria-label=`Delete ${commentTarget}`) Delete
+                                button.btn.btn-small.btn-delete-comment(type="button" data-comment-id=comment.id aria-label=`Delete ${commentTarget}` aria-describedby=commentTextId) Delete
 
                         .reply-form-container(id=`reply-form-${comment.id}` hidden)
                             form.reply-form(data-comment-id=comment.id)
@@ -98,10 +100,10 @@ block content
                                 each reply in comment.replies
                                     .reply(data-reply-id=reply.id)
                                         +authorLine(reply, 'reply')
-                                        .reply-content= reply.content
+                                        .reply-content(id=textId('reply', reply))= reply.content
                                         if user && (user.id === reply.user_id || user.isAdmin)
                                             .reply-actions
-                                                button.btn.btn-small.btn-delete-reply(type="button" data-reply-id=reply.id aria-label=`Delete ${actionTarget('reply', reply, formatDate(reply.created_at))}`) Delete
+                                                button.btn.btn-small.btn-delete-reply(type="button" data-reply-id=reply.id aria-label=`Delete ${actionTarget('reply', reply)}` aria-describedby=textId('reply', reply)) Delete
 
                         //- Results for this comment and its replies (reply posted,
                         //- deleted, failed) are announced here, next to the change.

@@ -71,15 +71,16 @@ async function getUserByUsername(username) {
 db.function('js_trim', {deterministic : true},
             (value) => typeof value === 'string' ? value.trim() : value);
 
-// Every account a trimmed sign-in name could mean. New usernames are stored
-// trimmed, but older rows kept the spaces they were typed with, so " devon "
-// must still answer to "devon". If trimming makes two stored names collide,
-// all of them come back: the one stored exactly as typed first, then the
-// oldest. The caller picks the one whose password matches.
-async function getUsersBySignInName(name, typed = name) {
-    return all(`SELECT * FROM tbl_accounts WHERE js_trim(username) = ?
+// Every account a sign-in name could mean, compared trimmed. `typed` is the
+// name as typed (a string). New usernames are stored trimmed, but older rows
+// kept the spaces they were typed with, so " devon " must still answer to
+// "devon". If trimming makes two stored names collide, all of them come
+// back: the one stored exactly as typed first, then the oldest. Log in tries
+// each one's password; register only needs to know if any exist.
+async function getUsersBySignInName(typed) {
+    return all(`SELECT * FROM tbl_accounts WHERE js_trim(username) = js_trim(?)
                 ORDER BY username = ? DESC, id`,
-               [ name, typed ]);
+               [ typed, typed ]);
 }
 
 async function makeUserAdmin(userId) {

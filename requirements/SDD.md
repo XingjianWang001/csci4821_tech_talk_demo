@@ -99,8 +99,9 @@ CREATE TABLE tbl_comments (
 在 `data.js` 中实现以下函数导出给 `server.js` 使用：
 
 1.  **Users:**
-    *   `addUser(username, hashedPassword)`: Returns new user ID.
-    *   `getUserByUsername(username)`: Returns user object (for login).
+    *   `addUser(username, hashedPassword)`: Returns new user ID, or `null` when the username is already taken (the UNIQUE constraint catches two registrations racing for one name).
+    *   `getUserByUsername(username)`: Returns the user object stored under exactly this name (the signed-in user's own row).
+    *   `getUsersBySignInName(typed)`: Returns every account the typed name could mean, compared trimmed (older rows kept their spaces, e.g. `" devon "`): the one stored exactly as typed first, then the oldest. Login tries each one's password; register only checks whether any exist.
     *   `makeUserAdmin(userId)`: Sets `isAdmin = 1`.
 2.  **Posts:**
     *   `addPost(authorId, title, content)`: Returns new post ID.
@@ -151,9 +152,9 @@ CREATE TABLE tbl_comments (
 | `GET` | `/` | 支持分页参数：`?page=1`（默认为1）。每页显示10条posts（可配置）。计算offset：`(page-1)*limit`。调用`data.getRecentPosts(limit, offset)`和`data.getTotalPostsCount()`。Render `index.pug`，传入posts数组、当前页码、总页数等。 | Public |
 | `GET` | `/post/:id` | Fetch post + comments. Render `post.pug`. | Public |
 | `GET` | `/login` | Render login form. | Public |
-| `POST` | `/login` | Validate creds using `bcrypt.compare`. Set `req.session.user`. | Public |
+| `POST` | `/login` | Look up `data.getUsersBySignInName`, validate creds using `bcrypt.compare` on each. Set `req.session.user`. | Public |
 | `GET` | `/register` | Render register form. | Public |
-| `POST` | `/register` | Hash password, call `data.addUser`. | Public |
+| `POST` | `/register` | Hash password, call `data.addUser`. A taken name (`getUsersBySignInName` finds one, or `addUser` returns `null`) re-shows the form with HTTP 400 and the error under Username. | Public |
 | `GET` | `/logout` | Destroy session. Redirect `/`. | Public |
 | `GET` | `/make-me-admin-please` | **Admin彩蛋路由（参考SRS FR-03）：**<br>1. 检查用户是否已登录（`req.session.user`）。<br>2. **如果未登录**：设置`req.session.message = "To become an admin, you need to log in first"`和`req.session.messageType = "error"`，重定向到`/login`。<br>3. **如果已登录**：调用`data.makeUserAdmin(userId)`，更新session（`req.session.user.isAdmin = 1`），设置`req.session.message = "You are now Admin! 🎉"`和`req.session.messageType = "success"`，重定向到`/`。 | User |
 | `GET` | `/post/new` | Render `post-form.pug`. | User |

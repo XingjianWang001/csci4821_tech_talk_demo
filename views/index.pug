@@ -47,7 +47,7 @@ block content
                                     span.comment-count.has-comments
                                         span(class=isLead ? 'count-numeral' : undefined)= commentCount
                                         = ` ${commentWord(commentCount)}`
-                        p.post-preview= isLead ? excerpt(post.content, 400) : excerpt(post.content)
+                        p.post-preview= isLead ? excerpt(post.content, 400) : excerpt(post.content, 200)
 
     if totalPages > 1
         nav.pagination(aria-label="Question box pages")

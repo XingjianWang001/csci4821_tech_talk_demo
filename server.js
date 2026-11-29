@@ -91,18 +91,6 @@ function formatDate(value) {
     return format.format(date);
 }
 
-// List previews: whitespace collapsed, cut on a word boundary within the
-// 200-character budget.
-function excerpt(text, limit = 200) {
-    const flat = String(text).replace(/\s+/g, ' ').trim();
-    if (flat.length <= limit) return flat;
-    const cut = flat.slice(0, limit);
-    const lastSpace = cut.lastIndexOf(' ');
-    // A single huge word has no boundary to cut on; cut it mid-word.
-    const end = lastSpace > limit / 2 ? lastSpace : limit;
-    return cut.slice(0, end).replace(/[\s.,;:!?-]+$/, '') + '…';
-}
-
 // For <time datetime>: '' instead of a RangeError on an unparsable date.
 function isoDate(value) {
     const date = value instanceof Date ? value : new Date(value);
@@ -111,8 +99,8 @@ function isoDate(value) {
 
 app.locals.formatDate = formatDate;
 app.locals.isoDate = isoDate;
-app.locals.excerpt = excerpt;
-Object.assign(app.locals, threadText);  // authorName, byline, commentWord
+// authorName, excerpt, actionTarget and commentWord, shared with main.js.
+Object.assign(app.locals, threadText);
 
 app.use((req, res, next) => {
     res.locals.currentPath = req.path;
@@ -266,7 +254,7 @@ app.post('/register', async (req, res) => {
     // An older account stored as " devon " also takes "devon", so trimming
     // never makes a new name collide with one that already signs in.
     if (!errors.username &&
-        (await data.getUsersBySignInName(username)).length) {
+        (await data.getUsersBySignInName(req.body.username)).length) {
         errors.username = FIELD_MESSAGES.usernameTaken;
     }
     if (Object.keys(errors).length) return fail();
@@ -288,7 +276,7 @@ app.get('/login', showAuthForm('login'));
 
 app.post('/login', async (req, res) => {
     const {password} = req.body;
-    const {username, errors, fail} = readAuthForm('login', req, res);
+    const {errors, fail} = readAuthForm('login', req, res);
     if (Object.keys(errors).length) return fail();
     // An unknown username and a wrong password get the same message, at the
     // password field, so the form never says which part was wrong. A name
@@ -296,8 +284,7 @@ app.post('/login', async (req, res) => {
     // opens only with its own password, so nobody is locked out or let in
     // to someone else's account.
     let user = null;
-    for (const candidate of await data.getUsersBySignInName(
-             username, req.body.username)) {
+    for (const candidate of await data.getUsersBySignInName(req.body.username)) {
         if (await bcrypt.compare(password, candidate.password)) {
             user = candidate;
             break;
@@ -398,6 +385,11 @@ app.get('/post/:id', async (req, res) => {
     const comments = await data.getCommentsByPostId(req.params.id);
     for (let comment of comments) {
         comment.replies = await data.getRepliesByCommentId(comment.id);
+        // The visible time, as the comment and reply APIs send it, so the
+        // thread names items exactly like main.js does (actionTarget).
+        for (const item of [ comment, ...comment.replies ]) {
+            item.created_label = formatDate(item.created_at);
+        }
     }
     res.render('post', {post, comments, title : post.title});
 });
