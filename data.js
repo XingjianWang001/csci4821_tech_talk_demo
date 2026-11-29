@@ -48,10 +48,18 @@ function run(sql, params) {
     return Number(result.lastInsertRowid);
 }
 
+const SQLITE_CONSTRAINT_UNIQUE = 2067;
+
 // users
+// The new account's id, or null when the username is already taken.
 async function addUser(username, hashedPassword) {
-    return run('INSERT INTO tbl_accounts (username, password) VALUES (?, ?)',
-               [ username, hashedPassword ]);
+    try {
+        return run('INSERT INTO tbl_accounts (username, password) VALUES (?, ?)',
+                   [ username, hashedPassword ]);
+    } catch (err) {
+        if (err.errcode === SQLITE_CONSTRAINT_UNIQUE) return null;
+        throw err;
+    }
 }
 
 async function getUserByUsername(username) {

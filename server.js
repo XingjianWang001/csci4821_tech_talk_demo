@@ -268,6 +268,12 @@ app.post('/register', async (req, res) => {
     if (Object.keys(errors).length) return fail();
     const hashedPassword = await bcrypt.hash(password, 10);
     const userId = await data.addUser(username, hashedPassword);
+    // Two registrations for one name can both pass the check above while
+    // the password hashes; the database lets only the first one in.
+    if (userId === null) {
+        errors.username = FIELD_MESSAGES.usernameTaken;
+        return fail();
+    }
     req.session.user = {id : userId, username, isAdmin : 0};
     req.session.message = `Account created. Welcome, ${username}!`;
     req.session.messageType = 'success';
