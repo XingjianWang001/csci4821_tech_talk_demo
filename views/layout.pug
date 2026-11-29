@@ -26,11 +26,12 @@ html(lang="en")
                 .nav-right
                     if user
                         span.nav-user
-                            //- On a phone only the name shows; the greeting stays for screen readers.
+                            //- Only the name shows, at every width: the login
+                            //- flash is the one greeting. Screen readers hear
+                            //- "Signed in as" so the bare name has context.
                             span.welcome
-                                span.nav-compact-hide Welcome,&#32;
+                                span.visually-hidden Signed in as&#32;
                                 span.welcome-name= user.username
-                                span.nav-compact-hide !
                             if user.isAdmin
                                 span.admin-badge
                                     +paw()
