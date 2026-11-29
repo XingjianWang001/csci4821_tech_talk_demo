@@ -21,7 +21,9 @@ html(lang="en")
         header.navbar
             nav.navbar-inner(aria-label="Main" class=user ? 'navbar-inner--user' : undefined)
                 a.nav-brand(href="/" aria-current=current('/'))
-                    +shibaMark({size: 36})
+                    //- With a hero below, its mark is the one Shiba above the fold.
+                    unless hasHero
+                        +shibaMark({size: 36})
                     span.nav-brand-name Question Box Blog
                 .nav-right
                     if user

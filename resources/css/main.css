@@ -412,8 +412,15 @@ button.nav-link {
     flex: none;
   }
 
+  /* With no mark (the home hero carries it), a signed-in visitor's brand
+   * name stacks on two lines in the mark's slot, so the username keeps
+   * its room. */
+  .navbar-inner--user .nav-brand-name:first-child {
+    max-width: 5em;
+  }
+
   .nav-compact-hide,
-  .navbar-inner--user .nav-brand-name {
+  .navbar-inner--user .shiba-mark + .nav-brand-name {
     position: absolute;
     width: 1px;
     height: 1px;
