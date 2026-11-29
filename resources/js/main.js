@@ -89,16 +89,26 @@ document.addEventListener('DOMContentLoaded', () => {
         if (group) group.classList.add('has-error');
     }
 
-    document.addEventListener('input', (e) => {
-        const field = e.target;
+    // What typing does to a required field: spaces-only becomes invalid for
+    // the next submit (empty is already caught by `required`), and an error
+    // that's showing clears or updates; it never adds one early.
+    function checkAsTyped(field) {
         if (!field.matches(REQUIRED)) return;
         const message = fieldBlankMessage(field);
         field.setCustomValidity(message && field.value !== '' ? message : '');
-        // Typing clears an error that's showing; it never adds one early.
         if (!message || field.getAttribute('aria-invalid') === 'true') {
             setFieldError(field, message);
         }
-    });
+    }
+
+    document.addEventListener('input', (e) => checkAsTyped(e.target));
+
+    // Draft restores go through here, not a bare `.value =`, so a restored
+    // field validates exactly as if the person had typed it.
+    function restoreValue(field, value) {
+        field.value = value;
+        checkAsTyped(field);
+    }
 
     // On submit, show the inline error instead of the bubble, and put the
     // cursor in the first field that needs attention. The browser fires one
@@ -298,7 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (saved) {
                 fields.forEach(field => {
                     if (typeof saved[field.name] === 'string') {
-                        field.value = saved[field.name];
+                        restoreValue(field, saved[field.name]);
                     }
                 });
             }
@@ -582,12 +592,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const commentForm = document.getElementById('comment-form');
     if (commentForm) {
         const saved = drafts.get(commentDraftKey);
-        if (saved) commentForm.querySelector('#comment-content').value = saved;
+        if (saved) restoreValue(commentForm.querySelector('#comment-content'), saved);
     }
     section.querySelectorAll('.reply-form').forEach(form => {
         const saved = drafts.get(replyDraftKey(form.dataset.commentId));
         if (saved) {
-            form.querySelector('.reply-input').value = saved;
+            restoreValue(form.querySelector('.reply-input'), saved);
             openReplyForm(form.closest('.comment'), false);
         }
     });
