@@ -462,9 +462,11 @@ app.post('/post/:id/delete', requireLogin, async (req, res) => {
 });
 
 // The comment and reply APIs. A missing or unknown id is a problem with the
-// page, not with what was typed, so it gets its own message and no `field`.
-// Blank content is a field problem: {error, field: 'content'}, with the same
-// wording the browser uses, so main.js shows it under the textarea.
+// page, not with what was typed, so it gets its own message and no `field`,
+// and main.js shows it in the form's status line. Those checks run before the
+// content check, so a deleted target with blank content still reports the
+// target. Blank content is a field problem: {error, field: 'content'}, with
+// the same wording the browser uses, so main.js shows it under the textarea.
 function rejectBlankContent(res, content) {
     const message = blankMessage(content);
     if (message) res.status(400).json({error : message, field : 'content'});
@@ -478,7 +480,6 @@ app.post('/api/comment', requireApiLogin, async (req, res) => {
             error : "Couldn't tell which question box this comment is for. Refresh the page and try again."
         });
     }
-    if (rejectBlankContent(res, content)) return;
     try {
         const user = await data.getUserByUsername(req.session.user.username);
         if (!user) {
@@ -489,6 +490,7 @@ app.post('/api/comment', requireApiLogin, async (req, res) => {
         if (!await data.getPostById(post_id)) {
             return res.status(404).json({error : 'This question box no longer exists. Go back to the home page to see the latest ones.'});
         }
+        if (rejectBlankContent(res, content)) return;
         const commentId = await data.addComment(
             post_id,
             user.id,
@@ -533,7 +535,6 @@ app.post('/api/reply', requireApiLogin, async (req, res) => {
             error : "Couldn't tell which comment this reply is for. Refresh the page and try again."
         });
     }
-    if (rejectBlankContent(res, content)) return;
     try {
         const user = await data.getUserByUsername(req.session.user.username);
         if (!user) {
@@ -552,6 +553,7 @@ app.post('/api/reply', requireApiLogin, async (req, res) => {
         if (!isPostAuthor && !isCommentAuthor && !isAdmin) {
             return res.status(403).json({error : 'Only the question box author, the commenter or an admin can reply.'});
         }
+        if (rejectBlankContent(res, content)) return;
         const replyId = await data.addReply(
             comment_id,
             user.id,
