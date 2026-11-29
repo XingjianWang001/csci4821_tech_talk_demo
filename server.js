@@ -262,7 +262,10 @@ app.post('/register', async (req, res) => {
     if (!errors.password && !errors.password2 && password !== password2) {
         errors.password2 = FIELD_MESSAGES.passwordMismatch;
     }
-    if (!errors.username && await data.getUserByUsername(username)) {
+    // An older account stored as " devon " also takes "devon", so trimming
+    // never makes a new name collide with one that already signs in.
+    if (!errors.username &&
+        (await data.getUsersBySignInName(username)).length) {
         errors.username = FIELD_MESSAGES.usernameTaken;
     }
     if (Object.keys(errors).length) return fail();
