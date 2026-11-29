@@ -826,9 +826,51 @@ button.nav-link {
   transform: translateY(1px);
 }
 
-.page-info {
+/* Page numbers: quiet ink links that take the sesame fill on hover; the
+ * current page keeps the fill, the Whisker outline and a bold numeral. */
+.page-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-number,
+.page-gap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.page-number {
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-number:hover {
+  color: var(--color-ink);
+  background-color: var(--color-secondary);
+}
+
+.page-number[aria-current="page"] {
+  border-color: var(--color-border-strong);
+  background-color: var(--color-secondary);
+  font-weight: var(--weight-bold);
+}
+
+.page-gap {
+  min-width: var(--space-5);
   color: var(--color-ink-muted);
-  font-size: var(--text-sm);
 }
 
 /* ---- question box page ---- */
