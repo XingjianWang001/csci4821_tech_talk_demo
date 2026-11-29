@@ -386,6 +386,11 @@ app.get('/post/:id', async (req, res) => {
     const comments = await data.getCommentsByPostId(req.params.id);
     for (let comment of comments) {
         comment.replies = await data.getRepliesByCommentId(comment.id);
+        // The visible time, as the comment and reply APIs send it, so the
+        // thread names items exactly like main.js does (actionTarget).
+        for (const item of [ comment, ...comment.replies ]) {
+            item.created_label = formatDate(item.created_at);
+        }
     }
     res.render('post', {post, comments, title : post.title});
 });

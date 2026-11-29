@@ -8,14 +8,6 @@
         return item.is_anonymous ? 'Anonymous' : item.username;
     }
 
-    // Author plus the visible time, for accessible names ("Reply to comment
-    // by demo_viewer, Nov 26, 10:37 AM"), so two comments by the same person
-    // stay distinct. `timeLabel` is the formatted date the item shows.
-    function byline(item, timeLabel) {
-        const name = authorName(item);
-        return timeLabel ? `${name}, ${timeLabel}` : name;
-    }
-
     // The start of a text on one line: whitespace collapsed and, when longer
     // than `limit` characters, cut at the last word boundary and ended with
     // "…" (trailing punctuation and dashes dropped first). A single huge word
@@ -31,11 +23,19 @@
     }
 
     // What a Reply or Delete button acts on, for its accessible name:
-    // "comment by demo_viewer, Nov 26, 10:37 AM: “Great point about…”".
-    // The excerpt keeps two items by the same person in the same minute
-    // distinct. `kind` is "comment" or "reply".
-    function actionTarget(kind, item, timeLabel) {
-        return `${kind} by ${byline(item, timeLabel)}: “${excerpt(item.content, 40)}”`;
+    // "comment #12 by demo_viewer, Nov 26, 10:37 AM". The id keeps every name
+    // unique and stable, even for two identical items by one person in the
+    // same minute; the button is described by the item's text (textId).
+    // `kind` is "comment" or "reply"; `created_label` is the visible time,
+    // which the server formats for the views and the JSON APIs alike.
+    function actionTarget(kind, item) {
+        const time = item.created_label ? `, ${item.created_label}` : '';
+        return `${kind} #${item.id} by ${authorName(item)}${time}`;
+    }
+
+    // The id of the element holding an item's text, for aria-describedby.
+    function textId(kind, item) {
+        return `${kind}-text-${item.id}`;
     }
 
     // "comment" or "comments" after a count.
@@ -43,7 +43,7 @@
         return count === 1 ? 'comment' : 'comments';
     }
 
-    const api = {authorName, byline, excerpt, actionTarget, commentWord};
+    const api = {authorName, excerpt, actionTarget, textId, commentWord};
     if (typeof module === 'object' && module.exports) {
         module.exports = api;
     } else {

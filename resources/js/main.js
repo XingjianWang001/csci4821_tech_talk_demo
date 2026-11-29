@@ -64,7 +64,8 @@ document.addEventListener('DOMContentLoaded', () => {
                      'input[required][type="password"], textarea[required]';
 
     const {fieldBlankMessage} = window.FieldMessages;
-    const {authorName, excerpt, actionTarget, commentWord} = window.ThreadText;
+    const {authorName, excerpt, actionTarget, textId, commentWord} =
+        window.ThreadText;
 
     function setFieldError(field, message) {
         const id = `${field.id}-error`;
@@ -427,10 +428,19 @@ document.addEventListener('DOMContentLoaded', () => {
         return [ header ];
     }
 
-    // Accessible names: author, visible time and an excerpt (thread-text.js,
-    // which the server templates use too), so two comments by the same
-    // person in the same minute still get distinct Reply/Delete names.
-    const target = (kind, item) => actionTarget(kind, item, item.created_label);
+    // Reply and Delete are named by the item's id, author and visible time
+    // and described by its text (thread-text.js, which the server templates
+    // use too), so every action name in the thread is unique.
+    function nameAction(btn, verb, kind, item) {
+        btn.setAttribute('aria-label', `${verb} ${actionTarget(kind, item)}`);
+        btn.setAttribute('aria-describedby', textId(kind, item));
+    }
+
+    function itemText(kind, item) {
+        const text = el('div', `${kind}-content`, item.content);
+        text.id = textId(kind, item);
+        return text;
+    }
 
     function buildReply(reply) {
         const replyEl = el('div', 'reply');
@@ -438,12 +448,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const deleteBtn = el('button', 'btn btn-small btn-delete-reply', 'Delete');
         deleteBtn.type = 'button';
         deleteBtn.dataset.replyId = reply.id;
-        deleteBtn.setAttribute('aria-label',
-                               `Delete ${target('reply', reply)}`);
+        nameAction(deleteBtn, 'Delete', 'reply', reply);
         const actions = el('div', 'reply-actions');
         actions.append(deleteBtn);
         replyEl.append(...authorHeader('reply', reply),
-                       el('div', 'reply-content', reply.content), actions);
+                       itemText('reply', reply), actions);
         return replyEl;
     }
 
@@ -457,14 +466,12 @@ document.addEventListener('DOMContentLoaded', () => {
             el('button', 'btn btn-small btn-delete-comment', 'Delete');
         deleteBtn.type = 'button';
         deleteBtn.dataset.commentId = comment.id;
-        deleteBtn.setAttribute('aria-label',
-                               `Delete ${target('comment', comment)}`);
+        nameAction(deleteBtn, 'Delete', 'comment', comment);
         // The author of a comment can always reply to it.
         const replyBtn = el('button', 'btn btn-small btn-reply', 'Reply');
         replyBtn.type = 'button';
         replyBtn.dataset.commentId = comment.id;
-        replyBtn.setAttribute('aria-label',
-                              `Reply to ${target('comment', comment)}`);
+        nameAction(replyBtn, 'Reply to', 'comment', comment);
         replyBtn.setAttribute('aria-expanded', 'false');
         replyBtn.setAttribute('aria-controls', `reply-form-${comment.id}`);
         actions.append(replyBtn, deleteBtn);
@@ -509,7 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
         commentStatusEl.setAttribute('role', 'status');
 
         commentEl.append(...authorHeader('comment', comment),
-                         el('div', 'comment-content', comment.content), actions,
+                         itemText('comment', comment), actions,
                          container, commentStatusEl);
         return commentEl;
     }
