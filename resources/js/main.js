@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
                      'input[required][type="password"], textarea[required]';
 
     const {fieldBlankMessage} = window.FieldMessages;
-    const {authorName, byline, commentWord} = window.ThreadText;
+    const {authorName, actionTarget, commentWord} = window.ThreadText;
 
     function setFieldError(field, message) {
         const id = `${field.id}-error`;
@@ -427,10 +427,10 @@ document.addEventListener('DOMContentLoaded', () => {
         return [ header ];
     }
 
-    // Accessible names: author plus the visible time (thread-text.js, which
-    // the server templates use too), so two comments by the same person
-    // still get distinct Reply/Delete names.
-    const itemBy = (item) => byline(item, item.created_label);
+    // Accessible names: author, visible time and an excerpt (thread-text.js,
+    // which the server templates use too), so two comments by the same
+    // person in the same minute still get distinct Reply/Delete names.
+    const target = (kind, item) => actionTarget(kind, item, item.created_label);
 
     function buildReply(reply) {
         const replyEl = el('div', 'reply');
@@ -439,7 +439,7 @@ document.addEventListener('DOMContentLoaded', () => {
         deleteBtn.type = 'button';
         deleteBtn.dataset.replyId = reply.id;
         deleteBtn.setAttribute('aria-label',
-                               `Delete reply by ${itemBy(reply)}`);
+                               `Delete ${target('reply', reply)}`);
         const actions = el('div', 'reply-actions');
         actions.append(deleteBtn);
         replyEl.append(...authorHeader('reply', reply),
@@ -458,13 +458,13 @@ document.addEventListener('DOMContentLoaded', () => {
         deleteBtn.type = 'button';
         deleteBtn.dataset.commentId = comment.id;
         deleteBtn.setAttribute('aria-label',
-                               `Delete comment by ${itemBy(comment)}`);
+                               `Delete ${target('comment', comment)}`);
         // The author of a comment can always reply to it.
         const replyBtn = el('button', 'btn btn-small btn-reply', 'Reply');
         replyBtn.type = 'button';
         replyBtn.dataset.commentId = comment.id;
         replyBtn.setAttribute('aria-label',
-                              `Reply to comment by ${itemBy(comment)}`);
+                              `Reply to ${target('comment', comment)}`);
         replyBtn.setAttribute('aria-expanded', 'false');
         replyBtn.setAttribute('aria-controls', `reply-form-${comment.id}`);
         actions.append(replyBtn, deleteBtn);
