@@ -234,8 +234,9 @@ function showAuthForm(view) {
     };
 }
 
-// Usernames are compared and stored trimmed, so " devon " and "devon" are the
-// same person and a name made only of spaces is empty.
+// Usernames are compared and stored trimmed, so typing " devon " means
+// "devon" and a name made only of spaces is empty. Older rows may still hold
+// the spaces; see getUsersBySignInName in data.js.
 function cleanUsername(value) {
     return typeof value === 'string' ? value.trim() : '';
 }

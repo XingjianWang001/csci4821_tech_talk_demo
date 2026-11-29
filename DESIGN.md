@@ -298,6 +298,9 @@ Every form (question box, comment, reply, log in, register) reports a problem wi
   - Username already registered: "That username is taken. Choose a different one." (under Username)
   - Unknown username or wrong password: "That username and password don't match. Check them and try again." Both cases show it under Password, so the form never says which part was wrong.
 - Usernames are trimmed on register and login, and a username made only of spaces counts as spaces-only.
+  - **Older accounts:** rows saved before trimming keep the name as it was typed (" devon "). There is no migration; log in matches on the trimmed name (`getUsersBySignInName` in `data.js`), so " devon " signs in as "devon" or as typed, and the header still shows the stored name.
+  - **Collisions:** if trimming makes two stored names the same (" devon " and "devon"), both keep working. Log in tries each match and opens the one whose password fits, preferring the name stored exactly as typed, then the oldest. Nobody is locked out, and no account opens without its own password.
+  - **Taken:** register treats a name as taken when any account trims to it, so no new collisions are created. Two registrations racing for one name get one account; the other comes back as HTTP 400 with the usual taken message under Username.
 
 ### Admin reveal
 On an anonymous comment or reply, admins see a small pill in the author line: a paw and "Posted anonymously by **name**", in the Admin badge's Shiba Black and Tan on Black, so it reads as admin-only at a glance ("only admins see this" is in the accessible name).
