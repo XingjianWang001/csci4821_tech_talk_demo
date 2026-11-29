@@ -58,6 +58,22 @@ async function getUserByUsername(username) {
     return get('SELECT * FROM tbl_accounts WHERE username = ?', [ username ]);
 }
 
+// JavaScript's trim(), so SQL compares names exactly the way server.js
+// cleans them (SQLite's TRIM() only strips spaces).
+db.function('js_trim', {deterministic : true},
+            (value) => typeof value === 'string' ? value.trim() : value);
+
+// Every account a trimmed sign-in name could mean. New usernames are stored
+// trimmed, but older rows kept the spaces they were typed with, so " devon "
+// must still answer to "devon". If trimming makes two stored names collide,
+// all of them come back: the one stored exactly as typed first, then the
+// oldest. The caller picks the one whose password matches.
+async function getUsersBySignInName(name, typed = name) {
+    return all(`SELECT * FROM tbl_accounts WHERE js_trim(username) = ?
+                ORDER BY username = ? DESC, id`,
+               [ name, typed ]);
+}
+
 async function makeUserAdmin(userId) {
     run('UPDATE tbl_accounts SET isAdmin = 1 WHERE id = ?', [ userId ]);
 }
@@ -174,6 +190,7 @@ async function deleteReply(id) {
 module.exports = {
     addUser,
     getUserByUsername,
+    getUsersBySignInName,
     makeUserAdmin,
     addPost,
     getRecentPosts,

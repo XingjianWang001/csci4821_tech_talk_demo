@@ -281,10 +281,19 @@ app.post('/login', async (req, res) => {
     const {username, errors, fail} = readAuthForm('login', req, res);
     if (Object.keys(errors).length) return fail();
     // An unknown username and a wrong password get the same message, at the
-    // password field, so the form never says which part was wrong.
-    const user = await data.getUserByUsername(username);
-    const match = user && await bcrypt.compare(password, user.password);
-    if (!match) {
+    // password field, so the form never says which part was wrong. A name
+    // can mean more than one older account (" devon " and "devon"); each
+    // opens only with its own password, so nobody is locked out or let in
+    // to someone else's account.
+    let user = null;
+    for (const candidate of await data.getUsersBySignInName(
+             username, req.body.username)) {
+        if (await bcrypt.compare(password, candidate.password)) {
+            user = candidate;
+            break;
+        }
+    }
+    if (!user) {
         errors.password = FIELD_MESSAGES.wrongCredentials;
         return fail();
     }
