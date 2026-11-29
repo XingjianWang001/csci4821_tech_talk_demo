@@ -254,7 +254,7 @@ app.post('/register', async (req, res) => {
     // An older account stored as " devon " also takes "devon", so trimming
     // never makes a new name collide with one that already signs in.
     if (!errors.username &&
-        (await data.getUsersBySignInName(username)).length) {
+        (await data.getUsersBySignInName(req.body.username)).length) {
         errors.username = FIELD_MESSAGES.usernameTaken;
     }
     if (Object.keys(errors).length) return fail();
@@ -276,7 +276,7 @@ app.get('/login', showAuthForm('login'));
 
 app.post('/login', async (req, res) => {
     const {password} = req.body;
-    const {username, errors, fail} = readAuthForm('login', req, res);
+    const {errors, fail} = readAuthForm('login', req, res);
     if (Object.keys(errors).length) return fail();
     // An unknown username and a wrong password get the same message, at the
     // password field, so the form never says which part was wrong. A name
@@ -284,8 +284,7 @@ app.post('/login', async (req, res) => {
     // opens only with its own password, so nobody is locked out or let in
     // to someone else's account.
     let user = null;
-    for (const candidate of await data.getUsersBySignInName(
-             username, req.body.username)) {
+    for (const candidate of await data.getUsersBySignInName(req.body.username)) {
         if (await bcrypt.compare(password, candidate.password)) {
             user = candidate;
             break;
