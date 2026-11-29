@@ -477,8 +477,11 @@ button.nav-link {
 }
 
 /* Before the home hero the flash sits on the band, so the band stays one
- * piece from the header down through the hero. */
+ * piece from the header down through the hero. flow-root keeps the
+ * message's bottom margin inside the band; without it the margin collapses
+ * through the region and leaves a strip of page between flash and hero. */
 .flash-region--band {
+  display: flow-root;
   max-width: none;
   padding-top: var(--space-1);
   background-color: var(--color-band);
