@@ -477,8 +477,11 @@ button.nav-link {
 }
 
 /* Before the home hero the flash sits on the band, so the band stays one
- * piece from the header down through the hero. */
+ * piece from the header down through the hero. flow-root keeps the
+ * message's bottom margin inside the band; without it the margin collapses
+ * through the region and leaves a strip of page between flash and hero. */
 .flash-region--band {
+  display: flow-root;
   max-width: none;
   padding-top: var(--space-1);
   background-color: var(--color-band);
@@ -720,6 +723,26 @@ button.nav-link {
 
 .post-card--lead .count-numeral {
   margin-right: var(--space-1);
+}
+
+/* An uncommented lead invites the first answer instead of the muted
+ * "No comments yet": the numeral's red-tan display face, one step below the
+ * title. It is its own link (to the thread's comments), so it sits above the
+ * title's ::after. */
+.post-card--lead .lead-invite {
+  position: relative;
+  font-family: var(--font-display);
+  font-weight: var(--weight-regular);
+  font-size: var(--text-md);
+  line-height: var(--leading-snug);
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.post-card--lead .lead-invite:hover,
+.post-card--lead .lead-invite:focus-visible {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
 }
 
 .post-card--lead .post-preview {
