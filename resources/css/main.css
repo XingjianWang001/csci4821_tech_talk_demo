@@ -412,8 +412,15 @@ button.nav-link {
     flex: none;
   }
 
+  /* With no mark (the home hero carries it), a signed-in visitor's brand
+   * name stacks on two lines in the mark's slot, so the username keeps
+   * its room. */
+  .navbar-inner--user .nav-brand-name:first-child {
+    width: min-content;
+  }
+
   .nav-compact-hide,
-  .navbar-inner--user .nav-brand-name {
+  .navbar-inner--user .shiba-mark + .nav-brand-name {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -826,9 +833,51 @@ button.nav-link {
   transform: translateY(1px);
 }
 
-.page-info {
+/* Page numbers: quiet ink links that take the sesame fill on hover; the
+ * current page keeps the fill, the Whisker outline and a bold numeral. */
+.page-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-number,
+.page-gap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.page-number {
+  padding: 0 var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-number:hover {
+  color: var(--color-ink);
+  background-color: var(--color-secondary);
+}
+
+.page-number[aria-current="page"] {
+  border-color: var(--color-border-strong);
+  background-color: var(--color-secondary);
+  font-weight: var(--weight-bold);
+}
+
+.page-gap {
+  min-width: var(--space-5);
   color: var(--color-ink-muted);
-  font-size: var(--text-sm);
 }
 
 /* ---- question box page ---- */
@@ -1110,9 +1159,19 @@ button.nav-link {
   margin-bottom: var(--space-2);
 }
 
-.reply-rule {
-  color: var(--color-ink-muted);
-  font-size: var(--text-xs);
+/* Rules people read before taking part: body-small in ink, not a hint. */
+.reply-rule,
+.thread-help {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+}
+
+.thread-help {
+  margin-top: var(--space-2);
+}
+
+.thread-help p + p {
+  margin-top: var(--space-1);
 }
 
 /* Indented to the replies' inset, so the form sits under its comment. */

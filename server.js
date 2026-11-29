@@ -32,7 +32,9 @@ const AUTH_PATHS = [ '/login', '/register', '/logout' ];
 
 // Turn a returnTo value or a Referer header into a path on this site, or
 // null. Anything that resolves to another origin (//evil.com, /\evil.com,
-// https://evil.com) is rejected so it can't become an open redirect.
+// https://evil.com) is rejected so it can't become an open redirect. A
+// #fragment is kept, so the lead's invite can return a guest to the thread's
+// comments.
 function localPath(value, req) {
     if (typeof value !== 'string' || value === '') return null;
     const origin = `${req.protocol}://${req.get('host')}`;
@@ -45,7 +47,7 @@ function localPath(value, req) {
     if (url.origin !== origin || AUTH_PATHS.includes(url.pathname)) {
         return null;
     }
-    return url.pathname + url.search;
+    return url.pathname + url.search + url.hash;
 }
 
 // Login and register links carry the current page so the user comes back.
@@ -183,6 +185,18 @@ function firstErrorField(errors, fields) {
 }
 app.locals.firstErrorField = firstErrorField;
 
+// The page numbers the list shows, with null for an ellipsis. Up to 7 pages
+// show them all; past that it keeps 7 slots: the first and last pages, the
+// current page and its neighbours, so the row never changes width.
+// 9 pages on page 5: [1, null, 4, 5, 6, null, 9].
+function pageNumbers(current, total) {
+    const range = (from, to) => Array.from({length : to - from + 1}, (_, i) => from + i);
+    if (total <= 7) return range(1, total);
+    if (current <= 4) return [ ...range(1, 5), null, total ];
+    if (current >= total - 3) return [ 1, null, ...range(total - 4, total) ];
+    return [ 1, null, current - 1, current, current + 1, null, total ];
+}
+
 app.get('/', async (req, res) => {
     const limit = 10;
     const totalCount = await data.getTotalPostsCount();
@@ -201,7 +215,8 @@ app.get('/', async (req, res) => {
     const offset = (page - 1) * limit;
     const posts = await data.getRecentPosts(limit, offset);
     res.render('index',
-               {posts, currentPage : page, totalPages, title : 'Question Box Blog'});
+               {posts, currentPage : page, totalPages,
+                pageNumbers : pageNumbers(page, totalPages), title : 'Question Box Blog'});
 });
 
 // Login and register share one shape. The GET remembers where to return to;

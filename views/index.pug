@@ -41,11 +41,19 @@ block content
                                 span.author by #{post.author_name}
                                 time.date(datetime=isoDate(post.created_at))= formatDate(post.created_at)
                                 if commentCount === 0
-                                    if isLead
+                                    if isLead && user && user.id === post.author_id
+                                        //- The author can't answer their own question: a quiet line.
+                                        span.comment-count Waiting for the first answer
+                                    else if isLead
                                         //- An empty lead invites an answer instead of
-                                        //- looking quiet: its own link, to the thread.
+                                        //- looking quiet: its own link, to the thread's
+                                        //- comments. A guest logs in first and comes back.
+                                        - var threadComments = `/post/${post.id}#comments-heading`
                                         span.comment-count
-                                            a.lead-invite(href=`/post/${post.id}#comments-heading`) Be the first to answer
+                                            if user
+                                                a.lead-invite(href=threadComments) Be the first to answer
+                                            else
+                                                a.lead-invite(href=`/login?returnTo=${encodeURIComponent(threadComments)}`) Log in to be the first to answer
                                     else
                                         span.comment-count No comments yet
                                 else
@@ -56,9 +64,18 @@ block content
                         p.post-preview= isLead ? excerpt(post.content, 400) : excerpt(post.content, 200)
 
     if totalPages > 1
+        //- One nav, links in reading order: Newer, the page numbers, Older.
+        //- The current page stays a link, marked with aria-current.
         nav.pagination(aria-label="Question box pages")
             if currentPage > 1
                 a.page-btn(href=`/?page=${currentPage - 1}` rel="prev") ← Newer
-            span.page-info Page #{currentPage} of #{totalPages}
+            ol.page-numbers
+                each n in pageNumbers
+                    if n === null
+                        li(aria-hidden="true")
+                            span.page-gap …
+                    else
+                        li
+                            a.page-number(href=`/?page=${n}` aria-label=`Page ${n}` aria-current=n === currentPage ? 'page' : undefined)= n
             if currentPage < totalPages
                 a.page-btn(href=`/?page=${currentPage + 1}` rel="next") Older →

@@ -124,8 +124,13 @@ block content
                         button.btn.btn-primary(type="submit") Add Comment
                     p.form-status(role="status")
         else
+            //- A guest decides here whether to join, so the rules come with
+            //- the invitation: who can reply and what anonymous hides.
             .login-prompt
                 p #[a(href=loginHref) Log in] or #[a(href=registerHref) register] to leave a comment.
+                .thread-help
+                    p= replyRule
+                    p When you comment or reply anonymously, your name is hidden from other readers. Admins can still see who wrote it.
 
     //- main.js clones this when the last comment is deleted.
     template#no-comments-template
