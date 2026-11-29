@@ -69,14 +69,14 @@ block content
                     .comment(data-comment-id=comment.id data-post-id=post.id data-comment-author-id=comment.user_id)
                         +authorLine(comment, 'comment')
                         .comment-content= comment.content
-                        //- Author plus the visible time, so two comments by the
-                        //- same person get distinct accessible names.
-                        - var commentBy = `comment by ${byline(comment, formatDate(comment.created_at))}`
+                        //- Author, visible time and an excerpt, so every comment
+                        //- gets distinct accessible names (thread-text.js).
+                        - var commentTarget = actionTarget('comment', comment, formatDate(comment.created_at))
                         .comment-actions
                             if canReply(comment)
-                                button.btn.btn-small.btn-reply(type="button" data-comment-id=comment.id aria-expanded="false" aria-controls=`reply-form-${comment.id}` aria-label=`Reply to ${commentBy}`) Reply
+                                button.btn.btn-small.btn-reply(type="button" data-comment-id=comment.id aria-expanded="false" aria-controls=`reply-form-${comment.id}` aria-label=`Reply to ${commentTarget}`) Reply
                             if user && (user.id === comment.user_id || user.isAdmin)
-                                button.btn.btn-small.btn-delete-comment(type="button" data-comment-id=comment.id aria-label=`Delete ${commentBy}`) Delete
+                                button.btn.btn-small.btn-delete-comment(type="button" data-comment-id=comment.id aria-label=`Delete ${commentTarget}`) Delete
 
                         .reply-form-container(id=`reply-form-${comment.id}` hidden)
                             form.reply-form(data-comment-id=comment.id)
@@ -101,7 +101,7 @@ block content
                                         .reply-content= reply.content
                                         if user && (user.id === reply.user_id || user.isAdmin)
                                             .reply-actions
-                                                button.btn.btn-small.btn-delete-reply(type="button" data-reply-id=reply.id aria-label=`Delete reply by ${byline(reply, formatDate(reply.created_at))}`) Delete
+                                                button.btn.btn-small.btn-delete-reply(type="button" data-reply-id=reply.id aria-label=`Delete ${actionTarget('reply', reply, formatDate(reply.created_at))}`) Delete
 
                         //- Results for this comment and its replies (reply posted,
                         //- deleted, failed) are announced here, next to the change.

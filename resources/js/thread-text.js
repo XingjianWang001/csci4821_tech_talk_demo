@@ -16,12 +16,32 @@
         return timeLabel ? `${name}, ${timeLabel}` : name;
     }
 
+    // The start of an item's text on one line, cut at a word and ended with
+    // "…" when longer than EXCERPT_LENGTH characters.
+    const EXCERPT_LENGTH = 40;
+    function excerpt(content) {
+        const text = String(content || '').replace(/\s+/g, ' ').trim();
+        if (text.length <= EXCERPT_LENGTH) return text;
+        const cut = text.slice(0, EXCERPT_LENGTH);
+        const space = cut.lastIndexOf(' ');
+        const words = space > EXCERPT_LENGTH / 2 ? cut.slice(0, space) : cut;
+        return `${words.replace(/[\s,.;:!?]+$/, '')}…`;
+    }
+
+    // What a Reply or Delete button acts on, for its accessible name:
+    // "comment by demo_viewer, Nov 26, 10:37 AM: “Great point about…”".
+    // The excerpt keeps two items by the same person in the same minute
+    // distinct. `kind` is "comment" or "reply".
+    function actionTarget(kind, item, timeLabel) {
+        return `${kind} by ${byline(item, timeLabel)}: “${excerpt(item.content)}”`;
+    }
+
     // "comment" or "comments" after a count.
     function commentWord(count) {
         return count === 1 ? 'comment' : 'comments';
     }
 
-    const api = {authorName, byline, commentWord};
+    const api = {authorName, byline, excerpt, actionTarget, commentWord};
     if (typeof module === 'object' && module.exports) {
         module.exports = api;
     } else {
