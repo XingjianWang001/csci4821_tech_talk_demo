@@ -64,7 +64,7 @@ document.addEventListener('DOMContentLoaded', () => {
                      'input[required][type="password"], textarea[required]';
 
     const {fieldBlankMessage} = window.FieldMessages;
-    const {authorName, actionTarget, commentWord} = window.ThreadText;
+    const {authorName, excerpt, actionTarget, commentWord} = window.ThreadText;
 
     function setFieldError(field, message) {
         const id = `${field.id}-error`;
@@ -688,23 +688,14 @@ document.addEventListener('DOMContentLoaded', () => {
                false, {paw : true});
     }
 
-    // The start of a comment or reply for the delete dialog: whitespace
-    // collapsed, cut on a word boundary near 60 characters. It reaches the
-    // dialog through textContent, so typed HTML shows as text.
-    function quoteStart(text, limit = 60) {
-        const flat = String(text).replace(/\s+/g, ' ').trim();
-        if (flat.length <= limit) return `“${flat}”`;
-        const cut = flat.slice(0, limit);
-        const space = cut.lastIndexOf(' ');
-        return `“${(space > limit / 2 ? cut.slice(0, space) : cut).replace(/[\s.,;:!?]+$/, '')}…”`;
-    }
-
     async function deleteItem(btn, kind) {
         const isComment = kind === 'comment';
         const itemEl = btn.closest(isComment ? '.comment' : '.reply');
-        const quote = quoteStart(
+        // The start of the item (60-character budget) for the dialog. It
+        // reaches the dialog through textContent, so typed HTML shows as text.
+        const quote = `“${excerpt(
             itemEl.querySelector(isComment ? '.comment-content' : '.reply-content')
-                .textContent);
+                .textContent, 60)}”`;
         // Mention replies only when the comment actually has some.
         const replyCount = isComment ? itemEl.querySelectorAll('.reply').length : 0;
         const confirmed = await confirmAction(

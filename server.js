@@ -91,18 +91,6 @@ function formatDate(value) {
     return format.format(date);
 }
 
-// List previews: whitespace collapsed, cut on a word boundary within the
-// 200-character budget.
-function excerpt(text, limit = 200) {
-    const flat = String(text).replace(/\s+/g, ' ').trim();
-    if (flat.length <= limit) return flat;
-    const cut = flat.slice(0, limit);
-    const lastSpace = cut.lastIndexOf(' ');
-    // A single huge word has no boundary to cut on; cut it mid-word.
-    const end = lastSpace > limit / 2 ? lastSpace : limit;
-    return cut.slice(0, end).replace(/[\s.,;:!?-]+$/, '') + '…';
-}
-
 // For <time datetime>: '' instead of a RangeError on an unparsable date.
 function isoDate(value) {
     const date = value instanceof Date ? value : new Date(value);
@@ -111,8 +99,8 @@ function isoDate(value) {
 
 app.locals.formatDate = formatDate;
 app.locals.isoDate = isoDate;
-app.locals.excerpt = excerpt;
-Object.assign(app.locals, threadText);  // authorName, byline, commentWord
+// authorName, excerpt, actionTarget and commentWord, shared with main.js.
+Object.assign(app.locals, threadText);
 
 app.use((req, res, next) => {
     res.locals.currentPath = req.path;
