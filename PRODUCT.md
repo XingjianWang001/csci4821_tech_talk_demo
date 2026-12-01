@@ -29,7 +29,7 @@ This is a real, working full-stack app, not a mockup made for the talk. Its auth
 - Shown through a screen share or a recording, so it is viewed at whatever size and compression the viewer's screen and the video give it.
 - Presented as a sequence: baseline UI, then the agent working, then the redesigned UI, with the comparison as the payoff.
 - Run locally with `npm start` on `http://localhost:4131`. Demo content lives in a local `data.db` that is created on first run and not tracked in git.
-- Redesign work happens on the `feat/better-ui` branch. `main` holds the baseline.
+- Redesign work happens on the `feat/better-ui` branch. The baseline is commit `678b518` on `dev` ("Replace MySQL with built-in node:sqlite"); `main` holds only the README and package files.
 
 ## Capabilities and Constraints
 
@@ -47,7 +47,7 @@ None are binding. The baseline name, "Q&A Box Blog", and the footer credits ("CS
 ## Evidence on Hand
 
 - `requirements/SRS.md`, `requirements/SDD.md` and `requirements/FINAL PROJECT.pdf`: the original course requirements and design docs, mostly in Chinese.
-- The baseline UI on `main` and in git history. It is the "before" of the demo.
+- The baseline UI at `dev@678b518`. It is the "before" of the demo.
 - Demo posts and comments in the local `data.db`, whatever has been seeded on the presenting machine.
 - There are no real users, testimonials, metrics or usage data. Do not invent any.
 
