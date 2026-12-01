@@ -10,7 +10,7 @@ Sources: the issue tag on each change (`[colorize]`, `[harden]`…), the `via /i
 - **behav @N**: server or script behavior. It is visible only when you act (submit, delete, error). It also switches at N.
 - **always on**: outside every slider (ADR 0002).
 
-Thresholds inside a skill follow the order an audience should see things appear. The last one is never above 100, so all-100 equals the app.
+Thresholds inside a skill follow the order an audience should see things appear. The last one is never above 100, so all-100 equals the app. `demo/skills.js` holds the same items and thresholds as code; keep the two in step. Composition order: colorize → typeset → layout → distill → clarify → bolder → polish → delight → adapt, then onboard and harden.
 
 ## Decisions (confirmed 2026-11-30)
 
@@ -25,9 +25,8 @@ Thresholds inside a skill follow the order an audience should see things appear.
 
 | ID | Change | Source | Kind |
 |---|---|---|---|
-| C1 | Shiba color tokens: cream page, one paper surface, sesame band, black-and-tan ink, red-tan accent. They replace Bootstrap blue, red and grey and the gold headings | `2ec1c97` | cont |
-| C2 | Buttons recolored (Edit and Reply no longer blue; primary is red-tan) | `2ec1c97` | cont |
-| C3 | Reply in ink, Delete in Warning Red, so only Delete is red in the thread | `3625bb6` | cont |
+| C1 | Shiba color tokens: cream page, one paper surface, sesame band, black-and-tan ink, red-tan accent. They replace Bootstrap blue, red and grey and the gold headings, and recolors the buttons (Edit and Reply no longer blue; primary is red-tan) | `2ec1c97` | cont |
+| C3 | Reply in ink, Delete in Warning Red, so only Delete is red in the thread | `3625bb6` | flip @60 |
 
 ## typeset (#4 in `9e9f103`, `4daa7f4`, `f202063`)
 
@@ -36,7 +35,7 @@ Thresholds inside a skill follow the order an audience should see things appear.
 | T1 | Young Serif display + Atkinson Hyperlegible Next body replace Arial | `9e9f103` | flip @30 (crossfade) |
 | T2 | Type, leading and weight tokens; post measure 70ch → 56ch | `9e9f103`, `4daa7f4` | cont |
 | T3 | One date format without seconds ("2026/11/23 09:12:00" → "Nov 23, 2026, 9:12 AM") | `9e9f103` | flip @50 |
-| T4 | List hierarchy: ink titles that turn red-tan on hover, bold non-zero counts, smaller previews | `4daa7f4` | cont + flip @70 (bold count) |
+| T4 | List hierarchy: ink titles that turn red-tan on hover, bold non-zero counts, smaller previews | `4daa7f4` | flip @70 |
 | T5 | Current-year dates drop the year ("Nov 23, 9:12 AM") | `f202063` | flip @90 |
 
 ## layout (#5 in `9e9f103`, #15, `bb6afa3`, `396c4c0`, #20 page numbers, `6ccdb01`)
@@ -45,7 +44,7 @@ Thresholds inside a skill follow the order an audience should see things appear.
 |---|---|---|---|
 | L1 | One 760px column (440px for login, register and 404), footer pinned to the bottom | `9e9f103` | cont |
 | L2 | Whole-row links in the list, aria-current in the header | `9e9f103` | flip @30 |
-| L3 | Lead question box: page 1's first row gets a larger title and a fuller preview | `0103f96` | cont |
+| L3 | Lead question box: page 1's first row gets a larger title and a fuller preview | `0103f96` | flip @40 |
 | L4 | The thread comes before the comment form, plus a "Write a comment" jump link | `bb6afa3` | flip @50 (crossfade) |
 | L5 | The question box's Edit and Delete become quiet text at the right of the meta row; the anonymous reveal becomes a pill | `396c4c0` | flip @70 |
 | L6 | Page numbers in the list's pagination | `205942f` (#20) | flip @90 |
@@ -91,7 +90,7 @@ Thresholds inside a skill follow the order an audience should see things appear.
 | P1 | Aligned buttons, Reply before a quiet Delete, 40px small buttons, meta lines with dot separators | `9e9f103`, `753020f` | cont |
 | P2 | Straight comment dividers, indented reply form, quiet empty line | `575bcf0` | cont |
 | P3 | Dismissible flash right below the header; success flashes start with the paw | `9e9f103`, `753020f` | flip @30 |
-| P4 | Flash band runs unbroken into the home hero | `6c6d315` | cont |
+| P4 | Flash band runs unbroken into the home hero | `6c6d315` | cont (30 to 100) |
 | P5 | Dated edit marker ("(edited)" → "edited Nov 22, 7:00 AM") | `9e9f103` | flip @50 |
 | P6 | Word-boundary excerpts in the list | `9e9f103`, `1861eae` | flip @60 |
 | P7 | Delete dialog heading and quote; busy labels "Posting..." / "Deleting..." | `753020f`, `9174ae8` | behav @75 |
@@ -102,7 +101,7 @@ Thresholds inside a skill follow the order an audience should see things appear.
 | ID | Change | Source | Kind |
 |---|---|---|---|
 | A1 | One-row phone header (mark, username, badge, New, Log Out) | `d79e5e3` | flip @40 |
-| A2 | Compact phone hero (smaller mark and lede) | `d79e5e3` | cont |
+| A2 | Compact phone hero (smaller mark and lede) | `d79e5e3` | flip @55 |
 | A3 | Flash right under the header on every page | `d79e5e3`, `d62eb00` | flip @70 |
 | A4 | Lead preview clamped to 4 lines through a container query | `6ccdb01` | flip @90 |
 

@@ -27,6 +27,17 @@ To reset all data, stop the server and delete `data.db`. Optional environment va
 
 `npm run shots -- --out docs/screenshots/after` shoots the 11 pages in `docs/screenshots` against that data (1440 px wide at 2x, full page). Add `--ref 678b518` to shoot the baseline instead; it runs from a temporary git worktree. Run `npx playwright install chromium` once first.
 
+### Skill slider demo
+
+`/demo` shows the running app in a frame beside one 0-100% slider per design skill (colorize, typeset, layout, distill, clarify, bolder, polish, delight, adapt, onboard, harden). At 0 the app looks like the baseline (`678b518`); at 100 it is the app as it is now. Each skill's changes and their thresholds are listed in `docs/skill-attribution.md`.
+
+```
+npm run seed:demo
+DB_PATH=demo.db npm start
+```
+
+In PowerShell the second line is `$env:DB_PATH = 'demo.db'; npm start`. Then open http://localhost:4131/demo. The slider state is in the URL (`?s=...`), so a link reopens the same mix. "Exit demo" (`/demo/exit`) returns this browser to the plain app. `npm run demo:verify` checks both ends against the screenshots in `docs/screenshots`.
+
 ## Testing
 
 1. Register a new account at /register

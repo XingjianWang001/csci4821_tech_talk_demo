@@ -19,6 +19,10 @@ html:not(.on-L1) .reply-actions { display: contents; }
 /* The union list is the app's <ol>; the baseline's was a plain stack. */
 html:not(.on-L1) .post-list { list-style: none; }
 
+/* The app's meta line spaces its items with polish's dot separators; until
+ * polish adds them, layout's flex row keeps the baseline's plain gaps. */
+html.on-L1:not(.on-P1) .post-meta-items { column-gap: 15px; margin-left: 0; }
+
 /* The page wrapper is the baseline's sidebar grid until layout takes over.
  * Without the sidebar, the content takes the whole grid. */
 html.on-S1:not(.on-L1) .container { grid-template-columns: minmax(0, 1fr); }
@@ -30,6 +34,8 @@ html:not(.on-S5) .nav-user { display: contents; }
 /* ---- delight: on home, the header mark before the hero's comes after the
  * name in the markup and is drawn first. */
 html .nav-brand-mark--late { order: -1; }
+/* In the baseline's inline brand link the mark would drop to its own line. */
+html.on-D1:not(.on-L1) .nav-brand { display: inline-flex; align-items: center; gap: 8px; }
 
 /* ---- the question box page ---- */
 html:not(.on-L5) .post-header-row { display: contents; }
@@ -54,3 +60,8 @@ html:not(.on-L1) .form-buttons { display: contents; }
 /* Once the reply rule moves to the heading (S3), a comment's actions row
  * that held only the per-comment rule is empty, as it was in the app. */
 html.on-L1.on-S3 .comment-actions:has(> .reply-rule--item:only-child) { display: none; }
+
+/* While the engine reads the page with an item on and off, transitions
+ * would report values part way through; this holds them still. */
+html.demo-snap,
+html.demo-snap * { transition: none !important; }

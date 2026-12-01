@@ -57,7 +57,8 @@ function install(app) {
             // Use as &attributes(demo.swap('placeholder', 'P1', a, b)).
             swap : (attr, id, off, onValue) => ({
                 [attr] : pick(id, off, onValue),
-                'data-swap' : JSON.stringify([ attr, id, off, onValue ]),
+                // An array: Pug writes it as JSON, quoted safely.
+                'data-swap' : [ attr, id, off, onValue ],
             }),
         };
         // Pages render their union template from views/demo/.

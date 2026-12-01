@@ -7,6 +7,7 @@
     "start": "node server.js",
     "seed:demo": "node scripts/seed-demo.js",
     "shots": "node scripts/shoot.js",
+    "demo:verify": "node scripts/demo-verify.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

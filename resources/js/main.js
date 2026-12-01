@@ -2,6 +2,11 @@
 // Rule: user content only ever reaches the page through textContent, never
 // through innerHTML or insertAdjacentHTML, so typed HTML shows up as text.
 document.addEventListener('DOMContentLoaded', () => {
+    // In the skill slider demo (/demo) each behavior below belongs to a
+    // skill item and can be off; demo/public/engine.js defines demoOn. In the
+    // app itself there is no demoOn and every behavior is on.
+    const skill = (id) => !window.demoOn || window.demoOn(id);
+
     // sessionStorage can be missing or throw (private mode, blocked storage).
     // Drafts are a convenience, so every access fails quietly.
     // Every draft belongs to the account that typed it: callers name a page
@@ -13,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const ownKey = (key) => `${key}@${draftOwner}`;
     const drafts = {
         get(key) {
+            if (!skill('H4')) return null;
             try {
                 return window.sessionStorage.getItem(ownKey(key));
             } catch {
@@ -20,6 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         },
         set(key, value) {
+            if (!skill('H4')) return;
             try {
                 if (value) {
                     window.sessionStorage.setItem(ownKey(key), value);
@@ -94,7 +101,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // the next submit (empty is already caught by `required`), and an error
     // that's showing clears or updates; it never adds one early.
     function checkAsTyped(field) {
-        if (!field.matches(REQUIRED)) return;
+        if (!field.matches(REQUIRED) || !skill('H3')) return;
         const message = fieldBlankMessage(field);
         field.setCustomValidity(message && field.value !== '' ? message : '');
         if (!message || field.getAttribute('aria-invalid') === 'true') {
@@ -119,10 +126,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let focusedInvalid = false;
     document.addEventListener('invalid', (e) => {
         const field = e.target;
-        if (!field.matches(REQUIRED) || !field.id) return;
+        if (!field.matches(REQUIRED) || !field.id || !skill('H3')) return;
         e.preventDefault();
         setFieldError(field, fieldBlankMessage(field) || field.validationMessage);
-        if (!focusedInvalid) {
+        if (!focusedInvalid || !skill('H6')) {
             focusedInvalid = true;
             field.focus();
             window.setTimeout(() => { focusedInvalid = false; }, 0);
@@ -134,7 +141,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // focused as the page loaded. Focus it here too, unless something else
     // already took focus.
     const firstServerError = document.querySelector('form [aria-invalid="true"]');
-    if (firstServerError &&
+    if (firstServerError && skill('H6') &&
         (document.activeElement === document.body || !document.activeElement)) {
         firstServerError.focus();
     }
@@ -205,10 +212,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // browsers without <dialog>.
     function confirmAction(title, message) {
         const dialog = document.getElementById('confirm-dialog');
-        if (!dialog || typeof dialog.showModal !== 'function') {
+        if (!dialog || typeof dialog.showModal !== 'function' || !skill('H1')) {
             return Promise.resolve(window.confirm(`${title} ${message}`));
         }
-        dialog.querySelector('#confirm-dialog-title').textContent = title;
+        dialog.querySelector('#confirm-dialog-title').textContent = skill('P7') ? title : '';
         dialog.querySelector('#confirm-dialog-message').textContent = message;
         dialog.returnValue = '';
         dialog.showModal();
@@ -282,8 +289,13 @@ document.addEventListener('DOMContentLoaded', () => {
     // pass options.paw to get the Shiba paw.
     function showStatus(statusEl, message, type, sessionEnded, options) {
         if (!statusEl) return;
+        // Before harden (demo mode), errors were alert() boxes.
+        if (!skill('H1')) {
+            if (type === 'error') window.alert(message);
+            return;
+        }
         statusEl.replaceChildren(message);
-        if (options && options.paw) statusEl.prepend(pawIcon());
+        if (options && options.paw && skill('D5')) statusEl.prepend(pawIcon());
         statusEl.dataset.type = type;
         if (sessionEnded) {
             const link = document.createElement('a');
@@ -372,6 +384,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Clears every status in the thread except `keep`. A deleted comment's
     // placeholder goes as soon as its status is cleared.
     function clearStatuses(keep) {
+        if (!skill('H2')) return;
         section.querySelectorAll('.form-status').forEach(other => {
             if (other === keep) return;
             clearStatus(other);
@@ -560,21 +573,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Briefly tint a just-posted comment or reply so the eye finds it.
     function markNew(itemEl) {
+        if (!skill('D5')) return;
         itemEl.classList.add('is-new');
         window.setTimeout(() => itemEl.classList.remove('is-new'), 2400);
     }
 
     // While a request runs, the submit button says what's happening instead
     // of only greying out.
+    const busyLabels = new Map();
     function setBusy(form, busy) {
         form.querySelectorAll('button[type="submit"]').forEach(btn => {
             btn.disabled = busy;
+            if (!skill('P7')) return;
+            // The label's nodes are kept, not just its text, so markup
+            // inside the button survives.
             if (busy) {
-                btn.dataset.label = btn.textContent;
+                busyLabels.set(btn, [ ...btn.childNodes ]);
                 btn.textContent = 'Posting…';
-            } else if (btn.dataset.label) {
-                btn.textContent = btn.dataset.label;
-                delete btn.dataset.label;
+            } else if (busyLabels.has(btn)) {
+                btn.replaceChildren(...busyLabels.get(btn));
+                busyLabels.delete(btn);
             }
         });
         form.setAttribute('aria-busy', busy ? 'true' : 'false');
@@ -715,13 +733,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const commentEl = btn.closest('.comment');
         const statusEl = commentStatus(commentEl);
         btn.disabled = true;
-        const label = btn.textContent;
-        btn.textContent = 'Deleting…';
+        const label = [ ...btn.childNodes ];
+        if (skill('P7')) btn.textContent = 'Deleting…';
         const result = await send(
             `/api/${kind}/${id}`, {method : 'DELETE'},
             `Couldn't delete the ${kind}. Refresh the page and try again.`);
         btn.disabled = false;
-        btn.textContent = label;
+        btn.replaceChildren(...label);
         if (!result.ok) {
             report(statusEl, result.error, 'error', result.sessionEnded);
             btn.focus();

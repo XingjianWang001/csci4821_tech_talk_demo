@@ -53,12 +53,12 @@ block content
                     //- The baseline's filled buttons under the meta line.
                     .post-actions(data-hide="L5")
                         a.btn.btn-edit(href=`/post/${post.id}/edit`) Edit
-                        form.inline-form(action=`/post/${post.id}/delete` method="POST" data-confirm-title="Delete this question box?" data-confirm=deleteMessage data-confirm-legacy="Are you sure you want to delete this post?")
+                        form.inline-form(action=`/post/${post.id}/delete` method="POST" data-confirm-title="Delete this question box?" data-confirm=deleteMessage)
                             button.btn.btn-delete(type="submit") Delete
                     //- The app's quiet text actions at the right of the meta row.
                     .post-actions(data-show="L5")
                         a.btn.btn-small.btn-edit(href=`/post/${post.id}/edit` aria-label="Edit this question box") Edit
-                        form.inline-form(action=`/post/${post.id}/delete` method="POST" data-confirm-title="Delete this question box?" data-confirm=deleteMessage data-confirm-legacy="Are you sure you want to delete this post?")
+                        form.inline-form(action=`/post/${post.id}/delete` method="POST" data-confirm-title="Delete this question box?" data-confirm=deleteMessage)
                             button.btn.btn-small.btn-delete(type="submit" aria-label="Delete this question box") Delete
 
         .post-content= post.content
