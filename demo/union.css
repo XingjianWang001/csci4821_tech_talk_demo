@@ -65,3 +65,10 @@ html.on-L1.on-S3 .comment-actions:has(> .reply-rule--item:only-child) { display:
  * would report values part way through; this holds them still. */
 html.demo-snap,
 html.demo-snap * { transition: none !important; }
+
+/* Crossing a threshold crossfades the page (engine.js, view transition). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 320ms;
+  animation-timing-function: ease-in-out;
+}

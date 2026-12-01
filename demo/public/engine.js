@@ -4,7 +4,8 @@
 // shell.js) then posts new states while you drag, and this script applies
 // them without a reload:
 // - discrete items: the on-<ID> classes on <html> (demo/css.js gates every
-//   rule on them), data-swap attributes, and a short fade for what appears;
+//   rule on them) and data-swap attributes; crossing a threshold crossfades
+//   the page from the old state to the new;
 // - continuous items part way along their range: the page is styled with
 //   the item on and with it off, and every color and length that differs is
 //   blended inline, so a slider at 40% sits 40% of the way between the two.
@@ -163,9 +164,27 @@
 
     const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
+    // Crossing a threshold crossfades the whole page from the old state to
+    // the new one (a same-document view transition), so swapped copy and
+    // removed pieces fade too, not only what appears. Dragging within a
+    // range changes no discrete item and stays live, with no transition.
+    const crossfade = typeof document.startViewTransition === 'function';
+    let transition = null;
+
     function apply(next) {
+        const discreteChanged = [ ...onIds(next) ].join() !== [ ...onIds(state) ].join();
+        if (!live || calm.matches || !discreteChanged) return applyNow(next, false);
+        if (!crossfade) return applyNow(next, true);
+        // A newer crossing finishes the running fade at once.
+        if (transition) transition.skipTransition();
+        transition = document.startViewTransition(() => applyNow(next, false));
+        transition.finished.finally(() => { transition = null; });
+    }
+
+    // `fadeIn`: without view transitions, at least fade in what appears.
+    function applyNow(next, fadeIn) {
         const toggles = [ ...document.querySelectorAll('[data-show], [data-hide], [data-ghost]') ];
-        const before = live && !calm.matches ? toggles.map(visible) : null;
+        const before = fadeIn ? toggles.map(visible) : null;
 
         state = next;
         html.dataset.demo = skills.serialize(state);
@@ -205,13 +224,13 @@
 
     window.addEventListener('resize', () => {
         cache = {key : null};
-        apply(state);
+        applyNow(state, false);
     });
 
     // Render the server's state (blending needs the browser), then tell the
     // shell where the frame is, so it can follow navigation.
     function ready() {
-        apply(state);
+        applyNow(state, false);
         if (window.parent !== window) {
             window.parent.postMessage(
                 {type : 'demo:ready', path : location.pathname + location.search, title : document.title},
