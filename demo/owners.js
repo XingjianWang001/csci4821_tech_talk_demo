@@ -57,6 +57,9 @@ const RULES = [
     [ /^\.page-info$/, null, 'L6' ],
     [ /\.comments-header|\.comments-jump|#leave-comment/, null, 'L4' ],
     [ /\.post-card--lead/, null, 'L3' ],
+    // Layout turned the boxed cards into rows with hairlines between them.
+    [ /^\.post-card$/, /^border/, 'L1' ],
+    [ /\.post-list > li/, null, 'L1' ],
     [ /\.post-title a::after|\.post-card:has|\.post-card:hover|\.post-title a:focus-visible|\.nav-link\[aria-current/, null, 'L2' ],
     [ /^\.read-more/, null, 'L2' ],
     [ /\.post-header-row|\.post-actions/, null, 'L5' ],
