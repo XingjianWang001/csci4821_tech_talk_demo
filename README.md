@@ -21,6 +21,12 @@ On first run, a local SQLite file `data.db` is created and initialized from `sch
 
 To reset all data, stop the server and delete `data.db`. Optional environment variables: `PORT` (default `4131`) and `DB_PATH` (default `./data.db`).
 
+### Demo data and screenshots
+
+`npm run seed:demo` rebuilds `demo.db` with fixed demo data: five accounts (`shiba_admin` is the admin, `demo_viewer` a regular reader), 13 question boxes, comments and a reply. Every account's password is `shiba-demo`. Serve it with `DB_PATH=demo.db npm start`. It never touches `data.db`.
+
+`npm run shots -- --out docs/screenshots/after` shoots the 11 pages in `docs/screenshots` against that data (1440 px wide at 2x, full page). Add `--ref 678b518` to shoot the baseline instead; it runs from a temporary git worktree. Run `npx playwright install chromium` once first.
+
 ## Testing
 
 1. Register a new account at /register
