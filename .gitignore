@@ -3,3 +3,5 @@ node_modules/
 .DS_Store
 data.db
 data.db-*
+demo.db
+demo.db-*

@@ -4,6 +4,8 @@ const bcrypt = require('bcrypt');
 const data = require('./data');
 const {FIELD_MESSAGES, blankMessage} = require('./resources/js/field-messages');
 const threadText = require('./resources/js/thread-text');
+const demo = require('./demo');
+const legacy = require('./demo/legacy');
 const app = express();
 const port = process.env.PORT || 4131;
 
@@ -120,11 +122,14 @@ app.use((req, res, next) => {
     next();
 });
 
+// The skill slider demo (/demo). Outside demo mode it changes nothing.
+demo.install(app);
+
 function requireLogin(req, res, next) {
     if (!req.session.user) {
         if (req.method === 'GET') {
-            req.session.returnTo = req.originalUrl;
-            req.session.message = 'Log in to continue.';
+            if (demo.on(req, 'H8')) req.session.returnTo = req.originalUrl;
+            req.session.message = legacy.say(req, 'Log in to continue.', 'Please login first');
         } else {
             // A form was submitted after the session ended. Send the user back
             // to the page the form was on; main.js kept the draft there.
@@ -208,7 +213,7 @@ app.get('/', async (req, res) => {
                    ? 1
                    : Math.min(Math.max(requested, 1), totalPages);
         // ?page=99, ?page=0, ?page=-1 or ?page=abc go to the nearest real page
-        if (String(page) !== req.query.page) {
+        if (String(page) !== req.query.page && demo.on(req, 'H8')) {
             return res.redirect(`/?page=${page}`);
         }
     }
@@ -257,6 +262,7 @@ function readAuthForm(view, req, res) {
 app.get('/register', showAuthForm('register'));
 
 app.post('/register', async (req, res) => {
+    if (!demo.on(req, 'K6')) return legacy.register(req, res, takeReturnTo);
     const {password, password2} = req.body;
     const {username, errors, fail} = readAuthForm('register', req, res);
     // Every problem is reported in one response, so nobody fixes one field
@@ -288,6 +294,7 @@ app.post('/register', async (req, res) => {
 app.get('/login', showAuthForm('login'));
 
 app.post('/login', async (req, res) => {
+    if (!demo.on(req, 'K6')) return legacy.login(req, res, takeReturnTo);
     const {password} = req.body;
     const {errors, fail} = readAuthForm('login', req, res);
     if (Object.keys(errors).length) return fail();
@@ -319,7 +326,10 @@ app.post('/login', async (req, res) => {
 
 // Logging out is a POST from the header form, so a prefetch, crawler or
 // stray image request can't end someone's session. A GET just goes home.
-app.get('/logout', (req, res) => res.redirect('/'));
+app.get('/logout', (req, res) => {
+    if (!demo.on(req, 'H7')) return legacy.logout(req, res);
+    res.redirect('/');
+});
 
 app.post('/logout', (req, res, next) => {
     // A fresh, empty session carries the goodbye flash; the old one (and
@@ -346,7 +356,7 @@ app.get(
         }
         await data.makeUserAdmin(req.session.user.id);
         req.session.user.isAdmin = 1;
-        req.session.message = "You're now an admin. You can edit or delete any question box, comment or reply, and see who wrote anonymous ones.";
+        req.session.message = legacy.say(req, "You're now an admin. You can edit or delete any question box, comment or reply, and see who wrote anonymous ones.", 'You are now Admin');
         req.session.messageType = 'success';
         res.redirect('/');
     });
@@ -357,7 +367,10 @@ app.get('/post/new', requireLogin, (req, res) => {
 });
 
 app.post('/post/new', requireLogin, async (req, res) => {
-    const {title, content, errors, ok} = checkQuestionBox(req.body);
+    if (!demo.on(req, 'H3') && !legacy.questionBox(req, res, '/post/new')) return;
+    const {title, content, errors, ok} = demo.on(req, 'H3')
+        ? checkQuestionBox(req.body)
+        : {...req.body, ok : true};
     if (!ok) {
         // Re-show the form with what was typed and an error at each field.
         return res.status(400).render('post-form', {
@@ -378,7 +391,7 @@ app.post('/post/new', requireLogin, async (req, res) => {
         }
         req.session.user.id = user.id;
         const postId = await data.addPost(user.id, title, content);
-        req.session.message = 'Question box published.';
+        req.session.message = legacy.say(req, 'Question box published.', 'Post created successfully');
         req.session.messageType = 'success';
         req.session.clearDraft = 'draft:/post/new';
         res.redirect(`/post/${postId}`);
@@ -430,7 +443,13 @@ app.post('/post/:id/edit', requireLogin, async (req, res) => {
                               'Only the author or an admin can edit this question box.',
                               req.params.id);
     }
-    const {title, content, errors, ok} = checkQuestionBox(req.body);
+    if (!demo.on(req, 'H3') &&
+        !legacy.questionBox(req, res, `/post/${req.params.id}/edit`)) {
+        return;
+    }
+    const {title, content, errors, ok} = demo.on(req, 'H3')
+        ? checkQuestionBox(req.body)
+        : {...req.body, ok : true};
     if (!ok) {
         return res.status(400).render('post-form', {
             title : 'Edit Question Box',
@@ -441,7 +460,7 @@ app.post('/post/:id/edit', requireLogin, async (req, res) => {
         });
     }
     await data.updatePost(req.params.id, title, content);
-    req.session.message = 'Question box updated.';
+    req.session.message = legacy.say(req, 'Question box updated.', 'Post updated');
     req.session.messageType = 'success';
     req.session.clearDraft = `draft:/post/${req.params.id}/edit`;
     res.redirect(`/post/${req.params.id}`);
@@ -459,9 +478,9 @@ app.post('/post/:id/delete', requireLogin, async (req, res) => {
     }
     const commentCount = (await data.getCommentsByPostId(req.params.id)).length;
     await data.deletePost(req.params.id);
-    req.session.message = commentCount === 0
+    req.session.message = legacy.say(req, commentCount === 0
         ? 'Question box deleted.'
-        : 'Question box deleted, along with its comments and replies.';
+        : 'Question box deleted, along with its comments and replies.', 'Post deleted successfully');
     req.session.messageType = 'success';
     res.redirect('/');
 });
@@ -472,8 +491,9 @@ app.post('/post/:id/delete', requireLogin, async (req, res) => {
 // content check, so a deleted target with blank content still reports the
 // target. Blank content is a field problem: {error, field: 'content'}, with
 // the same wording the browser uses, so main.js shows it under the textarea.
-function rejectBlankContent(res, content) {
-    const message = blankMessage(content);
+function rejectBlankContent(req, res, content) {
+    // Before harden (H3, demo mode) spaces-only content went through.
+    const message = demo.on(req, 'H3') || !content ? blankMessage(content) : '';
     if (message) res.status(400).json({error : message, field : 'content'});
     return Boolean(message);
 }
@@ -495,7 +515,7 @@ app.post('/api/comment', requireApiLogin, async (req, res) => {
         if (!await data.getPostById(post_id)) {
             return res.status(404).json({error : 'This question box no longer exists. Go back to the home page to see the latest ones.'});
         }
-        if (rejectBlankContent(res, content)) return;
+        if (rejectBlankContent(req, res, content)) return;
         const commentId = await data.addComment(
             post_id,
             user.id,
@@ -558,7 +578,7 @@ app.post('/api/reply', requireApiLogin, async (req, res) => {
         if (!isPostAuthor && !isCommentAuthor && !isAdmin) {
             return res.status(403).json({error : 'Only the question box author, the commenter or an admin can reply.'});
         }
-        if (rejectBlankContent(res, content)) return;
+        if (rejectBlankContent(req, res, content)) return;
         const replyId = await data.addReply(
             comment_id,
             user.id,

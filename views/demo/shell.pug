@@ -1,0 +1,65 @@
+//- The demo shell (/demo): the running app in a frame, one intensity slider
+//- per skill beside it. demo/public/shell.js drives it; the app's own pages
+//- never link here.
+doctype html
+html(lang="en")
+    head
+        meta(charset="UTF-8")
+        meta(name="viewport" content="width=device-width, initial-scale=1.0")
+        title Skill sliders · Question Box Blog
+        link(rel="stylesheet" href="/demo/assets/shell.css")
+    body
+        header.bar
+            p.bar-title
+                strong Question Box Blog
+                span.bar-sub  · what each design skill changed
+            .bar-tools
+                .seg(role="group" aria-label="Frame width")
+                    button.seg-btn(type="button" data-width="desktop" aria-pressed="true") Desktop
+                    button.seg-btn(type="button" data-width="phone" aria-pressed="false") Phone
+                button.tool(type="button" data-action="reset") All 0
+                button.tool(type="button" data-action="max") All 100
+                .play
+                    button.tool.tool--play(type="button" data-action="play" aria-pressed="false") Auto-play
+                    label.pace
+                        span Pace
+                        select#pace
+                            option(value="3") Fast
+                            option(value="6" selected) Normal
+                            option(value="10") Slow
+                a.tool.tool--quiet(href="/demo/exit") Exit demo
+
+        main.stage
+            .frame-wrap
+                .frame-bar
+                    span.frame-dot(aria-hidden="true")
+                    output#frame-path /
+                iframe#app(src="/" title="Question Box Blog, rendered at the slider intensities")
+
+            aside.panel(aria-label="Skill intensity")
+                ol.skills
+                    each skill in skills
+                        li.skill(data-skill=skill.id)
+                            .skill-head
+                                label.skill-name(for=`s-${skill.id}`)= skill.id
+                                output.skill-value(for=`s-${skill.id}` id=`v-${skill.id}`) #{state[skill.id]}%
+                            p.skill-what= skill.what
+                            if skill.hint
+                                p.skill-hint= skill.hint
+                            .slider
+                                input.range(type="range" id=`s-${skill.id}` min="0" max="100" step="1" value=state[skill.id] aria-describedby=`d-${skill.id}`)
+                                .ticks(aria-hidden="true")
+                                    each item, i in skill.items
+                                        - var at = item.kind === 'cont' ? item.range[0] : item.at
+                                        if at > 0
+                                            span.tick(style=`--at: ${at}` data-item=item.id class=i % 2 ? 'tick--low' : undefined)
+                                                span.tick-label= item.label
+                            ul.items(id=`d-${skill.id}`)
+                                each item in skill.items
+                                    li.item(data-item=item.id data-kind=item.kind)
+                                        span.item-mark(aria-hidden="true")
+                                        span.item-label= item.label
+                                        span.item-at= item.kind === 'cont' ? (item.range[0] ? `${item.range[0]}–${item.range[1]}%` : 'blends') : `${item.at}%`
+
+        script(src="/demo/skills.js")
+        script(src="/demo/assets/shell.js")
