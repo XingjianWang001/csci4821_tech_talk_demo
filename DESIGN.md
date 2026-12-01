@@ -209,6 +209,7 @@ Both load from Google Fonts with one `<link>` in `views/layout.pug` and `display
 | Token | Size | Use |
 |---|---|---|
 | `--text-display` | clamp(4.5rem … 7rem) | the 404 numeral only |
+| `--hero-title` (local to `.home-hero-inner`) | clamp(`--text-xl` … 6rem), 10.5cqi | the home hero's "Question Boxes" h1; `--text-xl` under 520px |
 | `--text-xl` | clamp(1.875rem … 2.625rem) | page h1, question box title on its page, the list lead's title, comment-count numerals |
 | `--text-lg` | clamp(1.375rem … 1.625rem) | list titles, h2 |
 | `--text-md` | 1.25rem | h3, brand, empty question box list title |
@@ -319,7 +320,7 @@ The Shiba is the identity anchor. It is an original geometric head (triangle ear
 
 **Where it may appear (and nowhere else):**
 - **Brand mark** in the header, 36px, `mood: 'happy'`. Its head tilts a few degrees on hover. Pages with the home hero (`hasHero`) leave it out, so the hero mark is the one Shiba above the fold; the flash paw stays, since it is an acknowledgement, not a mark.
-- **Home hero**, 64–120px (fluid; 48px when the hero is under 520px wide), `mood: 'happy'`, beside the "Question Boxes" h1 and a one-line lede on a continuation of the sesame header band (`block hero` in `layout.pug`). It is the list page's one bold moment and replaces the old definition sentence. The band is chrome, not a box inside the content surface.
+- **Home hero**, twice the hero title's size (fluid, about 72–192px, so the Shiba stands as tall as the two-line title; 48px when the hero is under 520px wide), `mood: 'happy'`, beside the "Question Boxes" h1 and a one-line lede on a continuation of the sesame header band (`block hero` in `layout.pug`). It is the list page's one bold moment and replaces the old definition sentence. The h1 is the page's peak: Young Serif red-tan at `--hero-title` (up to 6rem), line-height 1, balanced onto two lines, so it clearly outranks the lead's `--text-xl` title below it. The band is chrome, not a box inside the content surface.
 - **Favicon.**
 - **404**, 120px, `mood: 'lost'` (round eyes and a "?"), with one slow head tilt on load.
 - **Empty question box list**, 96px, `mood: 'sleepy'` (closed eyes and a "z"), with a way forward under it.
