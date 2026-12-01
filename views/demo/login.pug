@@ -1,0 +1,26 @@
+//- Union of the baseline login page and the app's (see demo/layout.pug).
+extends layout
+
+block vars
+    - var pageWidth = 'narrow'
+
+block content
+    .auth-container
+        h1
+            span.u(data-hide="K2") Login
+            span.u(data-show="K2") Log In
+
+        form.auth-form(action="/login" method="POST")
+            - var errs = errors || {}
+            - var first = firstErrorField(errs, ['username', 'password'])
+            +field({id: 'username', label: 'Username', value: username, autocomplete: 'username', error: errs.username, autofocus: first === 'username'})
+            +field({id: 'password', label: 'Password', type: 'password', autocomplete: 'current-password', error: errs.password, autofocus: first === 'password'})
+
+            button.btn.btn-primary(type="submit")
+                span.u(data-hide="K2") Login
+                span.u(data-show="K2") Log In
+
+        .auth-footer
+            p(data-hide="K2") Don't have an account?
+                a(href="/register") Register here
+            p(data-show="K2") Don't have an account? #[a(href="/register") Register]

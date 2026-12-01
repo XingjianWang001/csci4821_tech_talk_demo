@@ -1,0 +1,88 @@
+//- Union of the baseline home list and the app's (see demo/layout.pug).
+extends layout
+
+block vars
+    - var hasHero = true
+
+block hero
+    section.home-hero(aria-labelledby="home-title" data-show="B1")
+        .home-hero-inner
+            +shibaMark({size: 120, className: 'home-hero-mark'})(data-ghost="D1")
+            .home-hero-text
+                h1#home-title Question Boxes
+                p.home-hero-lede Blog posts that start a conversation.#[span.home-hero-lede-more  Someone writes one, and readers answer in the comments.]
+
+block content
+    h1(data-hide="B1") Recent Question Boxes
+
+    if posts.length === 0
+        p.no-posts(data-hide="D3") No posts yet
+        .empty-state(data-show="D3")
+            +shibaMark({mood: 'sleepy', size: 96})
+            p.empty-state-title No question boxes yet. The shiba is napping until someone writes one.
+            if user
+                a.btn.btn-primary(href="/post/new") Write the First One
+            else
+                p #[a(href=loginHref) Log in] or #[a(href=registerHref) register] to write the first one.
+    else
+        ol.post-list.posts-grid
+            each post, index in posts
+                - var commentCount = Number(post.comment_count) || 0
+                - var isLead = currentPage === 1 && index === 0
+                li
+                    article.post-card(class=isLead ? 'post-card--lead' : undefined)
+                        h2.post-title
+                            a(href=`/post/${post.id}`)= post.title
+                        p.post-meta
+                            span.post-meta-items
+                                span.author by #{post.author_name}
+                                span.date(data-hide="T3")= demo.dates.baseDay(post.created_at)
+                                time.date(datetime=isoDate(post.created_at) data-show="T3" data-hide="T5")= demo.dates.full(post.created_at)
+                                time.date(datetime=isoDate(post.created_at) data-show="T5")= formatDate(post.created_at)
+                                span.comment-count(data-hide="K3") #{commentCount} comments
+                                if commentCount === 0
+                                    if isLead
+                                        span.comment-count(data-show="K3" data-hide="O1") No comments yet
+                                        - var threadComments = `/post/${post.id}#comments-heading`
+                                        if user && user.id === post.author_id
+                                            span.comment-count(data-show="K3 O1 K8") Waiting for the first answer
+                                            span.comment-count(data-show="K3 O1" data-hide="K8")
+                                                a.lead-invite(href=threadComments) Be the first to answer
+                                        else if user
+                                            span.comment-count(data-show="K3 O1")
+                                                a.lead-invite(href=threadComments) Be the first to answer
+                                        else
+                                            span.comment-count(data-show="K3 O1" data-hide="K8")
+                                                a.lead-invite(href=threadComments) Be the first to answer
+                                            span.comment-count(data-show="K3 O1 K8")
+                                                a.lead-invite(href=`/login?returnTo=${encodeURIComponent(threadComments)}`) Log in to be the first to answer
+                                    else
+                                        span.comment-count(data-show="K3") No comments yet
+                                else
+                                    span.comment-count.has-comments(data-show="K3")
+                                        span(class=isLead ? 'count-numeral' : undefined)= commentCount
+                                        = ` ${commentWord(commentCount)}`
+                        p.post-preview
+                            span.u(data-hide="P6")= post.content.substring(0, 200) + (post.content.length > 200 ? '...' : '')
+                            span.u(data-show="P6")= isLead ? excerpt(post.content, 400) : excerpt(post.content, 200)
+                        a.read-more(href=`/post/${post.id}` data-hide="L2") Read Full Post
+
+    if totalPages > 1
+        nav.pagination(aria-label="Question box pages")
+            if currentPage > 1
+                a.page-btn(href=`/?page=${currentPage - 1}` rel="prev")
+                    span.u(data-hide="L6") ← Previous
+                    span.u(data-show="L6") ← Newer
+            span.page-info(data-hide="L6") Page #{currentPage} of #{totalPages}
+            ol.page-numbers(data-show="L6")
+                each n in pageNumbers
+                    if n === null
+                        li(aria-hidden="true")
+                            span.page-gap …
+                    else
+                        li
+                            a.page-number(href=`/?page=${n}` aria-label=`Page ${n}` aria-current=n === currentPage ? 'page' : undefined)= n
+            if currentPage < totalPages
+                a.page-btn(href=`/?page=${currentPage + 1}` rel="next")
+                    span.u(data-hide="L6") Next →
+                    span.u(data-show="L6") Older →

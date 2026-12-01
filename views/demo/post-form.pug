@@ -1,0 +1,35 @@
+//- Union of the baseline question box form and the app's (see demo/layout.pug).
+extends layout
+
+block content
+    .form-container
+        h1= isEdit ? 'Edit Question Box' : 'New Question Box'
+        if !isEdit
+            p.form-intro(data-show="K2") Give it a clear title, then write as much as you like. Your line breaks are kept, and readers can comment once it's published.
+
+        - var draftKey = isEdit ? `draft:/post/${post.id}/edit` : 'draft:/post/new'
+        form.post-form(action=isEdit ? `/post/${post.id}/edit` : '/post/new' method="POST" data-draft-key=draftKey)
+            - var errs = errors || {}
+            - var first = firstErrorField(errs, ['title', 'content'])
+            - var titleValue = values ? values.title : (post ? post.title : '')
+            - var contentValue = values ? values.content : (post ? post.content : '')
+            .form-group(class=errs.title ? 'has-error' : undefined)
+                label(for="title") Title
+                input#title(type="text" name="title" value=titleValue required aria-invalid=errs.title ? 'true' : undefined aria-describedby=errs.title ? 'title-error' : undefined autofocus=first === 'title' ? true : undefined)
+                if errs.title
+                    p.field-error#title-error= errs.title
+
+            .form-group(class=errs.content ? 'has-error' : undefined)
+                label(for="content") Content
+                textarea#content(name="content" required aria-invalid=errs.content ? 'true' : undefined aria-describedby=errs.content ? 'content-error' : undefined autofocus=first === 'content' ? true : undefined)&attributes(demo.swap('rows', 'P8', '15', '10'))= contentValue
+                if errs.content
+                    p.field-error#content-error= errs.content
+
+            .form-actions
+                button.btn.btn-primary(type="submit")
+                    if isEdit
+                        span.u(data-hide="K2") Update
+                        span.u(data-show="K2") Save Changes
+                    else
+                        | Publish
+                a.btn.btn-secondary.js-discard-draft(href=post ? `/post/${post.id}` : '/') Cancel

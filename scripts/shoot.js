@@ -3,6 +3,10 @@
 //
 //   npm run shots -- --out docs/screenshots/after
 //   npm run shots -- --ref 678b518 --out docs/screenshots/before
+//   npm run shots -- --demo colorize.0 --out <dir>    demo mode (all 0)
+//
+// --demo <state> shoots in demo mode with that slider state (the value of
+// the demo cookie, see demo/skills.js); --only 01,06 shoots just those pages.
 //
 // With --ref, the app at that commit is checked out into a temporary git
 // worktree (sharing this checkout's node_modules) and shot from there. Each
@@ -38,16 +42,17 @@ const PAGES = [
 ];
 
 function parseArgs(argv) {
-    const args = {port : 4199};
+    const args = {port : 4199, only : null};
     for (let i = 0; i < argv.length; i += 2) {
         const key = argv[i].replace(/^--/, '');
-        if (![ 'ref', 'out', 'port' ].includes(key) || argv[i + 1] === undefined) {
+        if (![ 'ref', 'out', 'port', 'demo', 'only' ].includes(key) || argv[i + 1] === undefined) {
             throw new Error(`Unknown or incomplete option: ${argv[i]}`);
         }
         args[key] = argv[i + 1];
     }
     if (!args.out) throw new Error('--out <dir> is required');
     args.port = Number(args.port);
+    if (args.only) args.only = args.only.split(',');
     return args;
 }
 
@@ -114,15 +119,20 @@ async function main() {
     const {server, base} = await startServer(appDir, dbPath, args.port);
     const browser = await chromium.launch();
     try {
-        console.log(`Shooting ${args.ref || 'working tree'} into ${path.relative(root, outDir)}`);
+        console.log(`Shooting ${args.ref || 'working tree'}${args.demo !== undefined ? ` in demo mode (${args.demo})` : ''} into ${path.relative(root, outDir)}`);
         let context = null;
         let page = null;
         let user;
-        for (const [ name, pagePath, who ] of PAGES) {
+        const pages = PAGES.filter(([ name ]) =>
+            !args.only || args.only.some((prefix) => name.startsWith(prefix)));
+        for (const [ name, pagePath, who ] of pages) {
             if (!context || who !== user) {
                 if (context) await context.close();
                 context = await browser.newContext(
                     {viewport : {width : 1440, height : 900}, deviceScaleFactor : 2});
+                if (args.demo !== undefined) {
+                    await context.addCookies([ {name : 'demo', value : args.demo, url : base} ]);
+                }
                 page = await context.newPage();
                 user = who;
                 if (who) await logIn(page, base, who);
@@ -130,7 +140,7 @@ async function main() {
             if (pagePath !== 'after-login') await page.goto(base + pagePath);
             await shoot(page, outDir, name);
         }
-        await context.close();
+        if (context) await context.close();
     } finally {
         await browser.close();
         if (server.exitCode === null) {

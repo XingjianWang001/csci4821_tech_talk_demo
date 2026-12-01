@@ -1,0 +1,56 @@
+/* Union glue for demo mode, appended after the gated sheets by demo/css.js.
+ * The union markup has wrappers that only one side had. Each rule here makes
+ * such a wrapper neutral (display: contents) while the other side's rules
+ * are the ones in force, so all-off renders like the baseline and all-on
+ * like the app. Gates use the same html.on-X / html:not(.on-X) prefix, so
+ * these rules outrank the gated sheets they follow. */
+
+/* A wrapper that exists only to swap its contents in or out. */
+html .u { display: contents; }
+
+/* ---- layout: header and page wrappers ---- */
+html:not(.on-L1) .navbar-inner,
+html:not(.on-L1) .site-main,
+html:not(.on-L1) .footer-inner,
+html:not(.on-L1) .post-meta-items { display: contents; }
+html.on-L1 .nav-left { display: contents; }
+html:not(.on-L1) .reply-actions { display: contents; }
+
+/* The union list is the app's <ol>; the baseline's was a plain stack. */
+html:not(.on-L1) .post-list { list-style: none; }
+
+/* The page wrapper is the baseline's sidebar grid until layout takes over.
+ * Without the sidebar, the content takes the whole grid. */
+html.on-S1:not(.on-L1) .container { grid-template-columns: minmax(0, 1fr); }
+html:not(.on-L1) .flash-slot { grid-column: 1 / -1; }
+
+/* ---- distill: the name-only header ---- */
+html:not(.on-S5) .nav-user { display: contents; }
+
+/* ---- delight: on home, the header mark before the hero's comes after the
+ * name in the markup and is drawn first. */
+html .nav-brand-mark--late { order: -1; }
+
+/* ---- the question box page ---- */
+html:not(.on-L5) .post-header-row { display: contents; }
+
+/* The thread is a column whose order the layout item decides: the
+ * baseline read heading, form, comments; the app reads heading, comments,
+ * form (L4). The column keeps both sides' block flow, as none of these
+ * children have margins that would collapse together. */
+html .comments-section { display: flex; flex-direction: column; }
+html:not(.on-L4) .comments-header { display: contents; }
+html:not(.on-L4) #comments-heading { order: -2; }
+html:not(.on-L4) .comment-form,
+html:not(.on-L4) .login-prompt { order: -1; }
+
+/* The baseline put Delete before Reply; polish swapped them. */
+html:not(.on-P1) .comment-actions .btn-delete-comment { order: -1; }
+
+/* Comment form and reply form wrappers clarify added. */
+html:not(.on-K4) .anon-field,
+html:not(.on-L1) .form-buttons { display: contents; }
+
+/* Once the reply rule moves to the heading (S3), a comment's actions row
+ * that held only the per-comment rule is empty, as it was in the app. */
+html.on-L1.on-S3 .comment-actions:has(> .reply-rule--item:only-child) { display: none; }

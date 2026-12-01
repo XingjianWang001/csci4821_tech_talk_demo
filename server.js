@@ -4,6 +4,7 @@ const bcrypt = require('bcrypt');
 const data = require('./data');
 const {FIELD_MESSAGES, blankMessage} = require('./resources/js/field-messages');
 const threadText = require('./resources/js/thread-text');
+const demo = require('./demo');
 const app = express();
 const port = process.env.PORT || 4131;
 
@@ -119,6 +120,9 @@ app.use((req, res, next) => {
     delete req.session.clearAllDrafts;
     next();
 });
+
+// The skill slider demo (/demo). Outside demo mode it changes nothing.
+demo.install(app);
 
 function requireLogin(req, res, next) {
     if (!req.session.user) {
