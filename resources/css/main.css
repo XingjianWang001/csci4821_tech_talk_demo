@@ -569,17 +569,23 @@ button.nav-link {
   background-color: var(--color-band);
 }
 
+/* The hero is the page's peak: the title takes the display face at full
+ * strength, set on two lines, and the Shiba grows to the height of those
+ * two lines, so one size drives both. It follows the band's own width and
+ * stops at 6rem, so "Question" still fits beside the mark. */
 .home-hero-inner {
+  --hero-title: clamp(var(--text-xl), 10.5cqi, 6rem);
   display: flex;
   align-items: center;
-  gap: clamp(var(--space-3), 3vw, var(--space-5));
+  gap: clamp(var(--space-3), 3vw, var(--space-6));
   max-width: calc(var(--column) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: var(--space-2) var(--gutter) clamp(var(--space-5), 5vw, var(--space-7));
+  padding: var(--space-5) var(--gutter) clamp(var(--space-5), 6vw, var(--space-8));
 }
 
 .home-hero-mark {
-  width: clamp(64px, 14vw, 120px);
+  flex: none;
+  width: calc(2 * var(--hero-title));
   height: auto;
 }
 
@@ -589,6 +595,10 @@ button.nav-link {
 
 .home-hero h1 {
   color: var(--color-accent);
+  font-size: var(--hero-title);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
 }
 
 .home-hero-lede {
@@ -601,6 +611,8 @@ button.nav-link {
  * a smaller mark, the lede's first sentence only, less padding. */
 @container (max-width: 520px) {
   .home-hero-inner {
+    --hero-title: var(--text-xl);
+    padding-top: var(--space-2);
     padding-bottom: var(--space-4);
   }
 
