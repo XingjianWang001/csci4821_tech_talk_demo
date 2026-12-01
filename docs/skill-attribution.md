@@ -1,6 +1,6 @@
-# Skill attribution (draft for review)
+# Skill attribution
 
-Every change between the Baseline (`dev@678b518`) and `feat/better-ui` (`42b2083`), assigned to the skill that made it and to the Threshold where it switches on. Layering starts only after this table is reviewed.
+Every change between the Baseline (`dev@678b518`) and `feat/better-ui` (`42b2083`), assigned to the skill that made it and to the Threshold where it switches on. Reviewed and confirmed on 2026-11-30.
 
 Sources: the issue tag on each change (`[colorize]`, `[harden]`…), the `via /impeccable <skill>` line in direct commits on `feat/better-ui`, and the merge that brought each commit in. Docs-only and screenshot commits are left out.
 
@@ -12,19 +12,14 @@ Sources: the issue tag on each change (`[colorize]`, `[harden]`…), the `via /i
 
 Thresholds inside a skill follow the order an audience should see things appear. The last one is never above 100, so all-100 equals the app.
 
-## Needs your decision
+## Decisions (confirmed 2026-11-30)
 
-1. **delight has no slider.** Issue #6 `[delight]` really ran, inside `9e9f103`. It added the SVG Shiba mark (header and favicon), the lost Shiba on 404, the sleepy Shiba on the empty list, the paw Admin badge, the warm "posted" acknowledgement, the admin reveal tag and the rise-in motion. The 10 agreed sliders have no delight. Options:
-   - (a) add an 11th slider, `delight` (recommended: it ran, and "Real, not staged" applies);
-   - (b) fold these items into `bolder`;
-   - (c) fold them into `polish`.
-
-   Bolder's hero (B1) displays the Shiba mark, so under (a) the hero shows the mark only once delight is past D-1. Otherwise the hero falls back to an empty slot.
-2. **Sidebar removal: distill or layout?** Issue #5 is `[distill + layout]`. Proposed: **distill** owns removing the sidebar (a collapse), and **layout** owns the single column it leaves behind (widths). At layout 100 with distill 0, the sidebar is still there and the content column is narrower.
-3. **The lead's "Be the first to answer" invite** (`3519e34`, ticket T7 under the #11 follow-up) had no skill tag. #19 `[clarify]` later made it viewer-aware. Proposed: the invite itself goes to **onboard** (it is an empty-state call to the first answer), and the viewer-aware wording to **clarify**.
-4. **Reply's look comes from two skills in the opposite of composition order.** distill (`290ca07`) turned Reply into a quiet text button. colorize (`3625bb6`, later) inked it. With the fixed order colorize → distill, colorize at 100 with distill at 0 gives an ink *filled* Reply button that never existed. Proposed: accept it, since it is a relative change and reads fine. The alternative is to move the ink change to distill.
-5. **24-hour session** (`a5d9e13`, #8 harden). The baseline logs you out after about 86 seconds, which would break a live demo at harden 0. Proposed: **always on**, next to the security fixes, and ADR 0002 gets a note.
-6. **POST logout.** ADR 0001 lists it as a skill-tied server behavior, and ADR 0002 calls the hardening outside sliders "security". Proposed: keep it on the **harden** slider (the Log Out control changes from a link to a form button). It protects only against prefetch logouts, not against a real attack.
+1. **delight gets an 11th slider.** #6 really ran, so it is a layer like the others. It sits after polish in the composition order. Bolder's hero (B1) shows the Shiba mark only once delight is past D1. Below that, the hero keeps its layout with an empty mark slot.
+2. **The sidebar belongs to distill** (S1). Layout owns the single column it leaves behind (L1).
+3. **The lead's invite belongs to onboard** (O1). Its viewer-aware wording belongs to clarify (K8).
+4. **Reply's ink comes from colorize, ahead of distill**, as a relative change. At colorize 100 with distill 0 you get an ink filled Reply button. That is accepted.
+5. **The 24-hour session is always on** (ADR 0002).
+6. **POST logout stays on the harden slider** (H7).
 
 ## colorize (#3, `3625bb6`)
 
@@ -137,9 +132,9 @@ Thresholds inside a skill follow the order an audience should see things appear.
 - `returnTo` must be a same-origin path, so there is no open redirect (`a5d9e13`)
 - JSON endpoints answer 401 after the session ends; non-owner edit and delete are refused (`a5d9e13`, `571825f`, `0c9b59a`)
 - The session is regenerated on logout (`396c4c0`)
-- 24-hour rolling session (decision 5) (`a5d9e13`)
+- 24-hour rolling session (`a5d9e13`). Without it, the baseline logs you out after about 86 s, mid-demo (decision 5)
 
-## delight (#6) — no slider yet, see decision 1
+## delight (#6)
 
 | ID | Change | Source | Kind |
 |---|---|---|---|
