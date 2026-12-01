@@ -1,0 +1,113 @@
+//- Union layout for demo mode (ADR 0001): the baseline's markup and the
+//- app's markup in one tree. data-show / data-hide name the skill item that
+//- swaps a piece in or out (demo/skills.js); demo/union.css makes the extra
+//- wrappers of one side neutral while the other side's rules apply.
+include mixins/shiba
+include mixins/form
+
+mixin flash()
+    .message(class=[messageType, pageWidth === 'narrow' ? 'message--narrow' : null] role=messageType === 'error' ? 'alert' : 'status')
+        if messageType === 'success'
+            +paw('message-paw')
+        p.message-text= message
+        button.message-dismiss(type="button" aria-label="Dismiss message")
+            span(aria-hidden="true") ×
+
+
+doctype html
+html(lang="en" class=demo.classes data-demo=demo.state)
+    head
+        meta(charset="UTF-8")
+        meta(name="viewport" content="width=device-width, initial-scale=1.0")
+        title= title
+        link(rel="icon" href="/images/shiba-mark.svg" type="image/svg+xml")
+        link(rel="preconnect" href="https://fonts.googleapis.com")
+        link(rel="preconnect" href="https://fonts.gstatic.com" crossorigin)
+        link(rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&family=Young+Serif&display=swap")
+        link(rel="stylesheet" href="/demo/app.css")
+    block vars
+    body(data-clear-draft=clearDraft data-clear-all-drafts=clearAllDrafts ? 'true' : undefined data-draft-owner=user ? user.id : undefined)
+        - var current = (href) => currentPath === href ? 'page' : undefined
+        a.skip-link(href="#main" data-show="P8") Skip to content
+
+        //- The baseline's flash sat above the navbar.
+        if message
+            .message(class=messageType data-hide="P3")= message
+
+        header.navbar
+            nav.navbar-inner(aria-label="Main" class=user ? 'navbar-inner--user' : undefined)
+                .nav-left
+                    a.nav-brand(href="/" aria-current=current('/'))
+                        unless hasHero
+                            +shibaMark({size: 36})(data-show="D1")
+                        span.nav-brand-name(data-show="K1") Question Box&nbsp;Blog
+                        span.u(data-hide="K1") Q&amp;A Box Blog
+                        //- Home: the hero's mark is the one Shiba above the fold
+                        //- (S6). Until then the header keeps its own, drawn
+                        //- first, after the name so :first-child rules still hold.
+                        if hasHero
+                            +shibaMark({size: 36, className: 'nav-brand-mark--late'})(data-show="D1" data-hide="S6")
+                .nav-right
+                    if user
+                        span.nav-user
+                            span.welcome
+                                span.u(data-hide="S5") Welcome, #{user.username}!
+                                span.u(data-show="S5")
+                                    span.visually-hidden Signed in as&#32;
+                                    span.welcome-name= user.username
+                            if user.isAdmin
+                                span.admin-badge
+                                    span.u(data-hide="D2") [Admin]
+                                    span.u(data-show="D2")
+                                        +paw()
+                                        | Admin
+                        a.nav-link(href="/post/new" aria-current=current('/post/new'))
+                            span.u(data-hide="K2") New Post
+                            span.u(data-show="K2") New #[span.nav-compact-hide Question ]Box
+                        a.nav-link(href="/logout" data-hide="H7")
+                            span.u(data-hide="K2") Logout
+                            span.u(data-show="K2") Log Out
+                        form.nav-logout(action="/logout" method="post" data-show="H7")
+                            button.nav-link(type="submit") Log Out
+                    else
+                        a.nav-link(href=loginHref aria-current=current('/login'))
+                            span.u(data-hide="K2") Login
+                            span.u(data-show="K2") Log In
+                        a.nav-link(href=registerHref aria-current=current('/register')) Register
+
+        main.site-main#main(tabindex="-1")
+            //- The flash right under the header, above any hero (A3).
+            if message
+                .flash-region(class=hasHero ? 'flash-region--band' : undefined data-show="P3 A3")
+                    +flash()
+
+            block hero
+
+            .page.container
+                aside.sidebar(data-hide="S1")
+                    h3 Navigation
+                    ul.nav-menu
+                        li: a(href="/") Home
+                        li: a(href="/?page=1") Browse All
+                        if user
+                            li: a(href="/post/new") New Post
+                //- The first dismissible flash sat at the top of the page (P3).
+                if message
+                    .flash-slot(data-show="P3" data-hide="A3")
+                        +flash()
+                .content(class=pageWidth === 'narrow' ? 'content--narrow' : undefined)
+                    block content
+
+        footer.footer
+            .footer-inner
+                p(data-hide="K1") &copy; 2025 Q&amp;A Box Blog | CSCI4131 Final Project
+                p(data-show="K1") &copy; #{new Date().getFullYear()} Question Box Blog · CSCI4131 Final Project
+                p Made with love by Shiba
+
+        script(src="/js/field-messages.js")
+        script(src="/js/thread-text.js")
+        script(src="/js/main.js")
+        script(src="/demo/skills.js")
+        script(src="/demo/assets/engine.js")
+        block scripts
+

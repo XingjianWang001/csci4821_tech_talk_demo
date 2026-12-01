@@ -1,0 +1,164 @@
+//- Union of the baseline question box page and the app's (see demo/layout.pug).
+extends layout
+
+mixin noComments()
+    .no-comments
+        +shibaMark({mood: 'sleepy', size: 56})
+        p No comments yet. Start the conversation.
+
+mixin itemDate(item, kind)
+    span(class=`${kind}-date` data-hide="T3")= demo.dates.baseTime(item.created_at)
+    time(class=`${kind}-date` datetime=isoDate(item.created_at) data-show="T3" data-hide="T5")= demo.dates.full(item.created_at)
+    time(class=`${kind}-date` datetime=isoDate(item.created_at) data-show="T5")= formatDate(item.created_at)
+
+//- The baseline's header was a space-between row: name, the admin's reveal,
+//- then the date. The app's author line puts the reveal last, as a pill.
+mixin authorLine(item, kind)
+    - var reveal = item.is_anonymous && user && user.isAdmin
+    .author-line(class=`${kind}-header`)
+        strong.author-name= authorName(item)
+        if reveal
+            span.real-user(data-hide="L5")
+                span.u(data-hide="K4")  (actually: #{item.username})
+                span.u(data-show="K4") Written by #{item.username} · only admins see this
+        +itemDate(item, kind)
+        if reveal
+            span.real-user(data-show="L5")
+                +paw()
+                span Posted anonymously by #[strong= item.username]#[span.visually-hidden= ' (only admins see this)']
+
+block content
+    - var anonymityHint = 'Hidden from other readers. Admins can still see who wrote it.'
+    - var replyRule = 'Only the question box author, the commenter or an admin can reply.'
+    - var canReply = (c) => user && (user.id === post.author_id || user.id === c.user_id || user.isAdmin)
+    - var someLocked = user && comments.some((c) => !canReply(c))
+    - var owner = user && (user.id === post.author_id || user.isAdmin)
+    article.post-detail
+        header.post-header
+            h1= post.title
+            .post-header-row
+                p.post-meta
+                    span.post-meta-items
+                        span.author by #{post.author_name}
+                        span.date(data-hide="T3")= demo.dates.baseDay(post.created_at)
+                        time.date(datetime=isoDate(post.created_at) data-show="T3" data-hide="T5")= demo.dates.full(post.created_at)
+                        time.date(datetime=isoDate(post.created_at) data-show="T5")= formatDate(post.created_at)
+                        if post.updated_at
+                            span.updated(data-hide="P5") (edited)
+                            span.updated(data-show="P5") edited #[time(datetime=isoDate(post.updated_at))= formatDate(post.updated_at)]
+
+                if owner
+                    - var n = comments.length
+                    - var deleteMessage = n === 0 ? `“${post.title}” will be deleted. This can't be undone.` : `“${post.title}” and its ${n === 1 ? '' : `${n} `}${commentWord(n)}, with any replies, will be deleted. This can't be undone.`
+                    //- The baseline's filled buttons under the meta line.
+                    .post-actions(data-hide="L5")
+                        a.btn.btn-edit(href=`/post/${post.id}/edit`) Edit
+                        form.inline-form(action=`/post/${post.id}/delete` method="POST" data-confirm-title="Delete this question box?" data-confirm=deleteMessage)
+                            button.btn.btn-delete(type="submit") Delete
+                    //- The app's quiet text actions at the right of the meta row.
+                    .post-actions(data-show="L5")
+                        a.btn.btn-small.btn-edit(href=`/post/${post.id}/edit` aria-label="Edit this question box") Edit
+                        form.inline-form(action=`/post/${post.id}/delete` method="POST" data-confirm-title="Delete this question box?" data-confirm=deleteMessage)
+                            button.btn.btn-small.btn-delete(type="submit" aria-label="Delete this question box") Delete
+
+        .post-content= post.content
+
+    section.comments-section(aria-labelledby="comments-heading" data-viewer-admin=user && user.isAdmin ? 'true' : false)
+        .comments-header
+            h2#comments-heading(tabindex="-1" class=comments.length === 0 ? 'is-empty' : undefined)
+                span.u(data-hide="B2") Comments (#{comments.length})
+                span.u(data-show="B2")
+                    span#comment-count.count-numeral= comments.length
+                    = ' '
+                    span#comment-count-label.comments-label= comments.length === 0 ? 'Comments' : commentWord(comments.length)
+            if user && comments.length > 0
+                a.comments-jump(href="#leave-comment" data-show="L4") Write a comment
+        if someLocked
+            p.reply-rule(data-show="S3")= replyRule
+
+        .comments-list
+            if comments.length === 0
+                p.no-comments(data-hide="B3") No comments yet.
+                +noComments()(data-show="B3")
+            else
+                each comment in comments
+                    .comment(data-comment-id=comment.id data-post-id=post.id data-comment-author-id=comment.user_id)
+                        +authorLine(comment, 'comment')
+                        - var commentTextId = textId('comment', comment)
+                        .comment-content(id=commentTextId)= comment.content
+                        - var commentTarget = actionTarget('comment', comment)
+                        //- The baseline put Delete first; polish put Reply first.
+                        .comment-actions
+                            if canReply(comment)
+                                button.btn.btn-small.btn-reply(type="button" data-comment-id=comment.id aria-expanded="false" aria-controls=`reply-form-${comment.id}` aria-label=`Reply to ${commentTarget}` aria-describedby=commentTextId) Reply
+                            if user && (user.id === comment.user_id || user.isAdmin)
+                                button.btn.btn-small.btn-delete-comment(type="button" data-comment-id=comment.id aria-label=`Delete ${commentTarget}` aria-describedby=commentTextId) Delete
+                            if user && !canReply(comment)
+                                p.reply-rule.reply-rule--item(data-show="K4" data-hide="S3")= replyRule
+
+                        .reply-form-container(id=`reply-form-${comment.id}` hidden)
+                            form.reply-form(data-comment-id=comment.id)
+                                label.visually-hidden(for=`reply-input-${comment.id}`) Your reply
+                                textarea.reply-input(id=`reply-input-${comment.id}` name="content" required)&attributes(demo.swap('placeholder', 'P1', 'Write your reply...', 'Write your reply…'))
+                                .form-row
+                                    .anon-field
+                                        label
+                                            input.reply-anonymous-checkbox(type="checkbox" name="is_anonymous" aria-describedby=`reply-anonymous-hint-${comment.id}`)
+                                            |  Reply anonymously
+                                        p.field-hint(id=`reply-anonymous-hint-${comment.id}`)= anonymityHint
+                                    .form-buttons
+                                        button.btn.btn-small.btn-primary(type="submit")
+                                            span.u(data-hide="K4") Submit Reply
+                                            span.u(data-show="K4") Add Reply
+                                        button.btn.btn-small.btn-cancel-reply(type="button") Cancel
+                                p.form-status(role="status" data-show="H1")
+
+                        if comment.replies && comment.replies.length > 0
+                            .replies-list
+                                each reply in comment.replies
+                                    .reply(data-reply-id=reply.id)
+                                        +authorLine(reply, 'reply')
+                                        .reply-content(id=textId('reply', reply))= reply.content
+                                        if user && (user.id === reply.user_id || user.isAdmin)
+                                            .reply-actions
+                                                button.btn.btn-small.btn-delete-reply(type="button" data-reply-id=reply.id aria-label=`Delete ${actionTarget('reply', reply)}` aria-describedby=textId('reply', reply)) Delete
+
+                        p.form-status.comment-status(role="status" data-show="H1")
+
+        if user
+            .comment-form
+                h3#leave-comment(tabindex="-1") Leave a Comment
+                form#comment-form(data-post-id=post.id)
+                    label.visually-hidden(for="comment-content") Your comment
+                    textarea#comment-content(name="content" required)&attributes(demo.swap('placeholder', 'P1', 'Write your comment here...', 'Write your comment here…'))
+                    .form-row
+                        .anon-field
+                            label
+                                input#anonymous-checkbox(type="checkbox" name="is_anonymous" aria-describedby="anonymous-hint")
+                                span.u(data-hide="K4")  Post anonymously
+                                span.u(data-show="K4")  Comment anonymously
+                            p.field-hint#anonymous-hint(data-show="K4")= anonymityHint
+                        button.btn.btn-primary(type="submit")
+                            span.u(data-hide="K4") Submit Comment
+                            span.u(data-show="K4") Add Comment
+                    p.form-status(role="status" data-show="H1")
+        else
+            .login-prompt
+                p(data-hide="K2") Please
+                    a(href="/login") login
+                    |  to leave a comment.
+                p(data-show="K2") #[a(href=loginHref) Log in] or #[a(href=registerHref) register] to leave a comment.
+                .thread-help(data-show="O2")
+                    p= replyRule
+                    p When you comment or reply anonymously, your name is hidden from other readers. Admins can still see who wrote it.
+
+    template#no-comments-template
+        +noComments()
+
+    dialog#confirm-dialog(aria-labelledby="confirm-dialog-title" aria-describedby="confirm-dialog-message")
+        form(method="dialog")
+            h2#confirm-dialog-title
+            p#confirm-dialog-message
+            .form-row.dialog-actions
+                button.btn.btn-secondary(type="submit" value="cancel" autofocus) Cancel
+                button.btn.btn-delete(type="submit" value="confirm") Delete

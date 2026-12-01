@@ -1,0 +1,81 @@
+extends layout
+
+block vars
+    //- The flash joins the band when a hero follows it.
+    - var hasHero = true
+
+block hero
+    //- The home page's one bold moment: the header band carries on into a
+    //- hero with the Shiba mark at full size. Chrome, not a box in the surface.
+    section.home-hero(aria-labelledby="home-title")
+        .home-hero-inner
+            +shibaMark({size: 120, className: 'home-hero-mark'})
+            .home-hero-text
+                h1#home-title Question Boxes
+                p.home-hero-lede Blog posts that start a conversation.#[span.home-hero-lede-more  Someone writes one, and readers answer in the comments.]
+
+block content
+
+    if posts.length === 0
+        .empty-state
+            +shibaMark({mood: 'sleepy', size: 96})
+            p.empty-state-title No question boxes yet. The shiba is napping until someone writes one.
+            if user
+                a.btn.btn-primary(href="/post/new") Write the First One
+            else
+                p #[a(href=loginHref) Log in] or #[a(href=registerHref) register] to write the first one.
+    else
+        ol.post-list
+            each post, index in posts
+                - var commentCount = Number(post.comment_count) || 0
+                //- Page 1 leads with the newest question box: a larger title,
+                //- a fuller preview and the count as a display numeral. Same
+                //- h2, same whole-row link; only the treatment changes.
+                - var isLead = currentPage === 1 && index === 0
+                li
+                    article.post-card(class=isLead ? 'post-card--lead' : undefined)
+                        h2.post-title
+                            a(href=`/post/${post.id}`)= post.title
+                        p.post-meta
+                            span.post-meta-items
+                                span.author by #{post.author_name}
+                                time.date(datetime=isoDate(post.created_at))= formatDate(post.created_at)
+                                if commentCount === 0
+                                    if isLead && user && user.id === post.author_id
+                                        //- The author can't answer their own question: a quiet line.
+                                        span.comment-count Waiting for the first answer
+                                    else if isLead
+                                        //- An empty lead invites an answer instead of
+                                        //- looking quiet: its own link, to the thread's
+                                        //- comments. A guest logs in first and comes back.
+                                        - var threadComments = `/post/${post.id}#comments-heading`
+                                        span.comment-count
+                                            if user
+                                                a.lead-invite(href=threadComments) Be the first to answer
+                                            else
+                                                a.lead-invite(href=`/login?returnTo=${encodeURIComponent(threadComments)}`) Log in to be the first to answer
+                                    else
+                                        span.comment-count No comments yet
+                                else
+                                    //- On the lead the number is the thread heading's display numeral.
+                                    span.comment-count.has-comments
+                                        span(class=isLead ? 'count-numeral' : undefined)= commentCount
+                                        = ` ${commentWord(commentCount)}`
+                        p.post-preview= isLead ? excerpt(post.content, 400) : excerpt(post.content, 200)
+
+    if totalPages > 1
+        //- One nav, links in reading order: Newer, the page numbers, Older.
+        //- The current page stays a link, marked with aria-current.
+        nav.pagination(aria-label="Question box pages")
+            if currentPage > 1
+                a.page-btn(href=`/?page=${currentPage - 1}` rel="prev") ← Newer
+            ol.page-numbers
+                each n in pageNumbers
+                    if n === null
+                        li(aria-hidden="true")
+                            span.page-gap …
+                    else
+                        li
+                            a.page-number(href=`/?page=${n}` aria-label=`Page ${n}` aria-current=n === currentPage ? 'page' : undefined)= n
+            if currentPage < totalPages
+                a.page-btn(href=`/?page=${currentPage + 1}` rel="next") Older →

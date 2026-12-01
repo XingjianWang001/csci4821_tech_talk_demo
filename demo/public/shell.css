@@ -1,0 +1,314 @@
+/* The demo shell: a neutral console around the app. It borrows nothing from
+ * the app's Shiba design, so the frame is the only warm thing on screen. */
+:root {
+  color-scheme: light dark;
+  --bg: #f4f4f2;
+  --panel: #ffffff;
+  --ink: #1d1d1b;
+  --muted: #6a6a66;
+  --line: #deded9;
+  --line-strong: #b9b9b2;
+  --track: #e6e6e1;
+  --fill: #1d1d1b;
+  --on: #1d1d1b;
+  --focus: #2f6fd6;
+  --frame-bg: #e9e9e5;
+  --radius: 8px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615;
+    --panel: #1f1f1d;
+    --ink: #ececea;
+    --muted: #a0a09a;
+    --line: #33332f;
+    --line-strong: #55554f;
+    --track: #33332f;
+    --fill: #ececea;
+    --on: #ececea;
+    --focus: #7aa7ff;
+    --frame-bg: #262624;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 var(--font);
+}
+
+button, select { font: inherit; color: inherit; }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ---- top bar ---- */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.bar-title { font-size: 15px; }
+.bar-sub { color: var(--muted); }
+
+.bar-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tool, .seg-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tool:hover, .seg-btn:hover { border-color: var(--ink); }
+
+.tool--quiet { border-color: transparent; color: var(--muted); }
+
+.tool--play[aria-pressed="true"],
+.seg-btn[aria-pressed="true"] {
+  background: var(--fill);
+  border-color: var(--fill);
+  color: var(--panel);
+}
+
+.seg { display: inline-flex; }
+.seg-btn:first-child { border-radius: 6px 0 0 6px; }
+.seg-btn:last-child { border-radius: 0 6px 6px 0; margin-left: -1px; }
+
+.play { display: inline-flex; align-items: center; gap: 8px; }
+
+.pace { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.pace select {
+  min-height: 32px;
+  padding: 0 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+/* ---- stage: frame + panel ---- */
+.stage {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  min-height: 0;
+}
+
+.frame-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 16px;
+  background: var(--frame-bg);
+}
+
+.frame-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-inline: auto;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  background: var(--panel);
+  font: 12px/1.4 var(--mono);
+  color: var(--muted);
+}
+
+.frame-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+#app {
+  flex: 1;
+  width: 100%;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background: #fff;
+}
+
+body.is-phone .frame-bar,
+body.is-phone #app { max-width: 390px; }
+
+.panel {
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.skills { list-style: none; }
+
+.skill {
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.skill-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.skill-name {
+  font-weight: 600;
+  font-size: 15px;
+  text-transform: capitalize;
+}
+
+.skill-value {
+  font: 13px var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.skill.is-on .skill-value { color: var(--ink); }
+
+.skill-what {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.skill-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+/* ---- slider with threshold ticks ---- */
+.slider {
+  position: relative;
+  margin-top: 8px;
+  padding-bottom: 4px;
+}
+
+.range {
+  width: 100%;
+  height: 24px;
+  accent-color: var(--fill);
+  cursor: pointer;
+}
+
+/* The ticks sit under the track; the thumb is about 16px wide, so the
+ * track runs from 8px to calc(100% - 8px). */
+.ticks {
+  position: relative;
+  height: 8px;
+  margin: -6px 8px 0;
+}
+
+.tick {
+  position: absolute;
+  left: calc(var(--at) * 1%);
+  top: 0;
+  width: 1px;
+  height: 6px;
+  background: var(--line-strong);
+}
+
+.tick.is-passed { background: var(--ink); }
+
+.tick-label {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--muted);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tick--low .tick-label { top: 22px; }
+.tick.is-passed .tick-label { color: var(--ink); }
+
+/* Tick labels show while you drag or focus the slider. shell.js stacks
+ * them in --tick-rows rows so none overlap. */
+.skill:focus-within .ticks,
+.skill.is-dragging .ticks { height: calc(12px + var(--tick-rows, 2) * 14px); }
+.skill:focus-within .tick-label,
+.skill.is-dragging .tick-label { opacity: 1; }
+
+/* Keep labels near the ends inside the panel. */
+.tick[style*="--at: 9"] .tick-label { left: auto; right: 0; transform: none; }
+
+/* ---- the items each skill switches ---- */
+.items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin-top: 6px;
+  list-style: none;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.item-mark {
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.item-at { font: 11px var(--mono); color: var(--muted); }
+
+.item.is-on { border-color: var(--line-strong); color: var(--ink); }
+.item.is-on .item-mark { background: var(--on); border-color: var(--on); }
+.item.is-partial .item-mark {
+  background: linear-gradient(90deg, var(--on) 50%, transparent 50%);
+  border-color: var(--on);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tick-label, .ticks { transition: opacity 120ms, height 120ms; }
+}
+
+/* A narrow window stacks the panel under the frame. */
+@media (max-width: 900px) {
+  .stage { grid-template-columns: 1fr; grid-template-rows: 60vh auto; }
+  .panel { border-left: 0; border-top: 1px solid var(--line); }
+}

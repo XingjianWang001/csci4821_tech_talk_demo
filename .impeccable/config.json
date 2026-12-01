@@ -1,0 +1,44 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "demo/baseline/main.css"
+        ],
+        "createdAt": "2026-12-01T02:35:23.367Z",
+        "reason": "Claude: demo/baseline/main.css is the verbatim dev@678b518 stylesheet kept as a fixture; demo:verify requires it unchanged so all-0 renders exactly like the baseline"
+      },
+      {
+        "rule": "overused-font",
+        "value": "*",
+        "files": [
+          "demo/baseline/main.css"
+        ],
+        "createdAt": "2026-12-01T02:35:23.493Z",
+        "reason": "Claude: demo/baseline/main.css is the verbatim dev@678b518 stylesheet kept as a fixture; demo:verify requires it unchanged so all-0 renders exactly like the baseline"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "demo/baseline/main.css"
+        ],
+        "createdAt": "2026-12-01T02:35:35.651Z",
+        "reason": "Claude: demo/baseline/main.css is the verbatim dev@678b518 stylesheet kept as a fixture; demo:verify requires it unchanged so all-0 renders exactly like the baseline"
+      },
+      {
+        "rule": "design-system-color",
+        "value": "*",
+        "files": [
+          "demo/baseline/main.css"
+        ],
+        "createdAt": "2026-12-01T02:35:35.780Z",
+        "reason": "Claude: demo/baseline/main.css is the verbatim dev@678b518 stylesheet kept as a fixture; demo:verify requires it unchanged so all-0 renders exactly like the baseline"
+      }
+    ]
+  }
+}
