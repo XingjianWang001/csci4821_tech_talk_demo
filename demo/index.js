@@ -46,7 +46,7 @@ function install(app) {
         if (!req.demo) return next();
 
         const state = req.demo;
-        const pick = (id, off, onValue) => skills.on(state, id) ? onValue : off;
+        const pick = (id, off, onValue) => skills.shown(state, id) ? onValue : off;
         res.locals.demo = {
             state : skills.serialize(state),
             classes : [ 'demo', ...skills.classes(state) ].join(' '),

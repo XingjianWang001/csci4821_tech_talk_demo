@@ -11,6 +11,7 @@ const SOURCES = {
     base : path.join(__dirname, 'baseline', 'main.css'),
     app : path.join(root, 'resources', 'css', 'main.css'),
     union : path.join(__dirname, 'union.css'),
+    morph : path.join(__dirname, 'morph.css'),
 };
 
 // A flat CSS parser: enough for these stylesheets (no nesting, no braces
@@ -176,6 +177,7 @@ function build() {
         '/* ---- union markup ---- */',
         swapRules(),
         fs.readFileSync(SOURCES.union, 'utf8'),
+        fs.readFileSync(SOURCES.morph, 'utf8'),
     ].join('\n');
     if (unowned.size) {
         throw new Error(`demo/owners.js names unknown items:\n${[ ...unowned ].join('\n')}`);

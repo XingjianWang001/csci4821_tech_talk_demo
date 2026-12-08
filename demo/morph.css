@@ -1,0 +1,46 @@
+/* The blocks that move and resize while a slider is between its two
+ * keyframes, appended last by demo/css.js. The engine (demo/public/engine.js)
+ * runs a view transition from the skill off to the skill on and holds it at
+ * the slider's progress. Each element named here morphs from its old box to
+ * its new one; everything else crossfades with the page. Name the blocks a
+ * viewer follows with the eye, not every element: each name is one more
+ * layer to draw while you drag. */
+html :is(
+    .navbar, .nav-brand, .nav-link, .nav-user, .nav-menu,
+    h1, .home-hero, .home-hero-mark, .sidebar,
+    .post-card, .post-title, .post-meta, .post-preview, .read-more,
+    .pagination, .page-btn, .page-numbers, .page-info,
+    .post-detail > .post-header, .post-content, .post-actions,
+    .comments-section > h2, .comments-header, .comment-form, .login-prompt,
+    .comment, .reply,
+    .message, .empty-state, .footer,
+    form .form-row, .btn
+) { view-transition-name: match-element; }
+
+/* Every layer runs on one linear clock the engine seeks: the slider is
+ * the easing. */
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 1000ms;
+  animation-timing-function: linear;
+}
+
+/* Snapshots keep their own size instead of stretching to the moving box:
+ * the old block fades out at its old size and the live one (blended, so
+ * text sits at its in-between size) fades in, both riding the box's corner. */
+::view-transition-old(*),
+::view-transition-new(*) {
+  inline-size: auto;
+  block-size: auto;
+}
+
+/* Blocks the move does not redraw (engine.js sortBlocks): the live page,
+ * blended, is already the in-between, so only its copy shows. A `live`
+ * block stays where the live page puts it; a `slide` block rides its box
+ * from the old place to the new. */
+::view-transition-group(*.live) { animation: none; }
+::view-transition-old(*.live),
+::view-transition-old(*.slide) { animation: none; opacity: 0; }
+::view-transition-new(*.live),
+::view-transition-new(*.slide) { animation: none; opacity: 1; }

@@ -178,23 +178,29 @@
         return SKILLS.map((s) => `${s.id}.${clamp(state[s.id])}`).join('~');
     }
 
-    // 0..1 progress of a continuous item, or 0/1 for a discrete one.
+    // A slider is the progress between two keyframes: its skill all off (0)
+    // and all on (100). Every item of the skill moves together.
     function progress(state, id) {
-        const item = ITEMS[id];
-        const t = clamp(state[item.skill]);
-        if (item.kind !== 'cont') return t >= item.at && t > 0 ? 1 : 0;
-        const [ a, b ] = item.range;
-        return Math.min(1, Math.max(0, (t - a) / (b - a)));
+        return clamp(state[ITEMS[id].skill]) / 100;
     }
 
+    // Behavior (server routes, main.js checks) has no in-between: an item
+    // takes effect once its skill is past halfway.
     function on(state, id) {
-        return progress(state, id) > 0;
+        return progress(state, id) >= 0.5;
     }
 
-    // The class list for <html>: one on-<ID> per item that is on.
+    // The keyframe a page is drawn at: an item is shown on only at 100. A
+    // skill part way is drawn off; the engine then runs the transition to
+    // on and holds it at the slider's progress.
+    function shown(state, id) {
+        return progress(state, id) === 1;
+    }
+
+    // The class list for <html>: one on-<ID> per item shown on.
     function classes(state) {
-        return Object.keys(ITEMS).filter((id) => on(state, id)).map((id) => `on-${id}`);
+        return Object.keys(ITEMS).filter((id) => shown(state, id)).map((id) => `on-${id}`);
     }
 
-    return {SKILLS, ITEMS, parse, serialize, progress, on, classes, clamp};
+    return {SKILLS, ITEMS, parse, serialize, progress, on, shown, classes, clamp};
 });
